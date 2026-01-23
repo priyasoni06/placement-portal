@@ -1,0 +1,13 @@
+#main{
+    margin: 2px;
+    border: 2px;
+    background-color: gray;
+}
+
+#canvas{
+    background-color: aquamarine;
+    height: 200px;
+    margin: 15px;
+    width: 100px;
+    border: 4px solid black;
+}
