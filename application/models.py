@@ -2,18 +2,27 @@ from .database import db # import the db bucket
 from flask_login import UserMixin
 from datetime import datetime, timezone
 
+#authentication & authorization
 class User(db.Model, UserMixin):
     id= db.Column(db.Integer(), primary_key=True)
-    username= db.Column(db.String(150), nullable=False, unique= True) # will only get their first name
+    username= db.Column(db.String(150), nullable=False, unique= True) # # username used as display/login name
     email= db.Column(db.String(150), nullable=False, unique= True)
-    password= db.Column(db.String(16), nullable=False)
+    password_hash= db.Column(db.String(255), nullable=False)
     role= db.Column(db.String(50), nullable=False)
 
     #Relationships 
     # uselist= False means "One user has only one student profile"
+    admin_profile = db.relationship('Admin', backref='user', uselist=False)
     student_profile= db.relationship('Student', backref='user', uselist=False)
     company_profile= db.relationship('Company', backref='user', uselist=False)
 
+class Admin(db.Model):
+    id = db.Column(db.Integer(), primary_key=True)
+    user_id= db.Column(db.Integer(), db.ForeignKey('user.id'), nullable=False)
+    full_name= db.Column(db.String(150), default= 'Administration')
+    created_at= db.Column(db.DateTime(), default= datetime.now(timezone.utc))
+
+# Student and Company - domain data
 class Student(db.Model):
     id= db.Column(db.Integer(), primary_key=True)
 
@@ -23,6 +32,8 @@ class Student(db.Model):
     branch= db.Column(db.String(50), nullable= False)
     cgpa= db.Column(db.Float, nullable=False)
     resume= db.Column(db.String(200), nullable=False) # we will store the filename here
+    is_active = db.Column(db.Boolean, deafult= True, nullable= False)
+    created_at = db.Column(db.DateTime(), default= datetime.now(timezone.utc))
 
     # Relationships
     application= db.relationship('Application', backref='student', lazy=True) #using lazy so tht it doesn't load all the data immediatelly, So using it would make the application faster and saves the memory
@@ -34,8 +45,14 @@ class Company(db.Model):
     user_id= db.Column(db.Integer(), db.ForeignKey("user.id"), nullable= False)
     name= db.Column(db.String(150), nullable=False)
     website= db.Column(db.String())
-    hr_name= db.Column(db.String())
-    status= db.Column(db.String(50), default='pending')
+    hr_name= db.Column(db.String())  # --------------------- #
+    hr_contact= db.Column(db.String()) # will try to merge number and name together
+    industry = db.Column(db.String(100))
+    location= db.Column(db.String(100))
+    approval_status= db.Column(db.String(20), default='PENDING') # JOB status
+    is_active= db.Column(db.Boolean, default= True, nullable= False)
+    created_at= db.Column(db.DateTime(), default= datetime.now(timezone.utc))
+
     #Relationships
     jobs= db.relationship('Job', backref='company', lazy=True)
 
@@ -48,16 +65,30 @@ class Job(db.Model):
     description= db.Column(db.Text, nullable= False)
     criteria= db.Column(db.String())
     salary= db.Column(db.String())
-    last_date= db.Column(db.Date, nullable=False)
+    last_date= db.Column(db.DateTime, nullable=False)
+    created_at = db.Column(db.DateTime, default= datetime.now(timezone.utc)) # when company created the job
+    approved_at = db.Column(db.DateTime, nullable = True) # when admin approved it 
+    status = db.Column(db.String(20), default= 'PENDING')
 
     #Relationships
     applications= db.relationship('Application', backref='job', lazy=True)
 
 # The Connector
 class Application(db.Model):
+
     id = db.Column(db.Integer(), primary_key= True)
     job_id= db.Column(db.Integer(), db.ForeignKey('job.id'), nullable= False)
     student_id= db.Column(db.Integer(), db.ForeignKey("student.id"), nullable=False)
+    date_applied= db.Column(db.DateTime, default= datetime.now(timezone.utc))
+    status= db.Column(db.String(20), default='APPLIED')
+    __table_args__ = (db.UniqueConstraint('student_id', 'job_id', name = 'unique_student_job'), ) #composite unique constraint to ensure that a student can apply to a job only once, enforcing data integrity at the database level.
+    
+    # One-to-One: One Application -> One Placement offer
+    placement = db.relationship('Placement', backref='application', uselist=False)
 
-    date_applied= db.Column(db.DateTime, default=datetime.now(timezone.utc))
-    status= db.Column(db.String(50), default='applied')
+# Final placement history
+class Placement(db.Model):
+    id = db.Column(db.Integer(), primary_key= True)
+    application_id = db.Column(db.Integer(), db.ForeignKey('application.id'), nullable= False)
+    package = db.Column(db.String(100))
+    joining_date = db.Column(db.DateTime(), default = lambda: datetime.now(timezone.utc))
