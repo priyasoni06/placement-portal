@@ -15,15 +15,15 @@ def create_app():
 app = create_app()
 
 from application.controllers import *
-from application.models import *
 
 if __name__ == '__main__': # run this app only when invoked
     with app.app_context():
         db.create_all()
-        Admin = User.query.filter_by(username="admin").first()
-        if Admin is None:
-            Admin = User(username= "admin", email="admin@example.com", password="1234", role="admin")
-            db.session.add(Admin)
+        admin_user = User.query.filter_by(role="admin").first()
+        if not Admin:
+            new_admin = User(email="admin@example.com", password="1234", role="admin")
+            admin_user= Admin(full_name= "admin", user= new_admin)
+            db.session.add(admin_user)
             db.session.commit()
     app.run(debug=True)
 

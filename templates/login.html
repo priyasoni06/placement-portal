@@ -46,11 +46,21 @@
     <div id="main" >
         <div id="canvas" >
             <div id="form-body" >
+                {% with messages = get_flashed_messages(with_categories = True) %}
+                {% if messages %}
+                {% for category, messeage in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert"> <!-- bootstrap style for alert msgs-->
+                    {{message}}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% endwith %}
                 <h2 class="text-center">Login</h2>
                 <form action="/login" method="post">
                     <div class="mb-3">
-                        <label for="name">Student Name</label>
-                        <input type="text" class="form-control border-secondary" id="name" name="name" placeholder="Username">
+                        <label for="email">Email</label>
+                        <input type="text" class="form-control border-secondary" id="email" name="email" placeholder="Email">
                     </div>
                     <div class="mb-3">
                         <label for="password">Password</label>
@@ -61,7 +71,7 @@
                         <br>
                         Didn't do Registeration yet?
                         <br>
-                        <a href="/register">Register</a>
+                        <a href="/"></a>
                     </div>
                 </form>
             </div>

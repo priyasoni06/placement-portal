@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Registeration</title>\
+    <title>Company Registeration</title>\
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 </head>
@@ -15,6 +15,7 @@
             width: 500px;
             margin: auto;
             margin-top: 100px;
+            margin-bottom: 100px;
             background: rgba(255, 255, 255, 0.1); 
             /* The Blur Magic */
             backdrop-filter: blur(10px); 
@@ -31,33 +32,41 @@
         <div id="canvas">
             <div id="form-body">
                 <h3 class="text-center">Registeration</h3>
-                <form action="/login" method="POST">
+                <form action="/register_company" method="POST">
                     <div class="mb-3">
                         <label for="name">Company Name</label>
-                        <input type="text" class="form-control border-secondary" id="name" name="cname" placeholder="Name of the Company" >
+                        <input type="text" class="form-control border-secondary" id="name" name="company_name" placeholder="Name of the Company">
                     </div>
                     
                     <div class="mb-3">
                         <label for="email">Email</label>
                         <input type="email" class="form-control border-secondary" id="email" name="email" placeholder="Email ID" > <!-- can try out adding email types too-->
                     </div>
-
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Create Password</label>
+                        <input type="password" class="form-control border-secondary" id="password" name="pwd" placeholder="Enter Password">
+                    </div>
+                    
                     <div class="mb-3">
                         <label for="url" class="form-label">Website URL</label>
                         <input type="text" class="form-control border-secondary" id="url" name="url" placeholder="URL of the company's website" >
                     </div>
                     
                     <div class="mb-3">
-                        <label for="name">HR Contact Name</label>
-                        <input type="text" class="form-control border-secondary" id="name" name="hname" placeholder="Name of the HR" >
+                        <label for="contact">HR Contact</label>
+                        <input type="text" class="form-control border-secondary" id="contact" name="contact" placeholder="Contact of the HR" >
                     </div>
                     <div class="mb-3">
-                        <label for="password" class="form-label">Create Password</label>
-                        <input type="password" class="form-control border-secondary" id="password" name="pwd" placeholder="Enter Password" >
+                        <label for="text" class="form-label">About Company</label>
+                        <textarea class="form-control border-secondary" id="text" name="info" rows="5" placeholder="Tell about the company"></textarea>
                     </div>
-                   
                     <div class="text-center">
                         <input type="submit" class="btn btn-primary" value="Register">
+                        <br>
+                        already registered?
+                        <br>
+                        <a href="/login">login</a>
                     </div>
                 </form>        
             </div>

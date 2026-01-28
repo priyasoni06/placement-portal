@@ -5,9 +5,8 @@ from datetime import datetime, timezone
 #authentication & authorization
 class User(db.Model, UserMixin):
     id= db.Column(db.Integer(), primary_key=True)
-    username= db.Column(db.String(150), nullable=False, unique= True) # # username used as display/login name
     email= db.Column(db.String(150), nullable=False, unique= True)
-    password_hash= db.Column(db.String(255), nullable=False)
+    password= db.Column(db.String(255), nullable=False)
     role= db.Column(db.String(50), nullable=False)
 
     #Relationships 
@@ -30,9 +29,11 @@ class Student(db.Model):
     user_id= db.Column(db.Integer(), db.ForeignKey('user.id'), nullable=False)
     full_name= db.Column(db.String(150), nullable=False)
     branch= db.Column(db.String(50), nullable= False)
-    cgpa= db.Column(db.Float, nullable=False)
+    cgpa= db.Column(db.Float(), nullable=False)
+    Semester= db.Column(db.Integer(), nullable=False)
+    Phone= db.Column(db.Integer(), nullable=False)
     resume= db.Column(db.String(200), nullable=False) # we will store the filename here
-    is_active = db.Column(db.Boolean, deafult= True, nullable= False)
+    is_active = db.Column(db.Boolean, default= True, nullable= False)
     created_at = db.Column(db.DateTime(), default= datetime.now(timezone.utc))
 
     # Relationships
@@ -43,12 +44,11 @@ class Company(db.Model):
 
     # This foreignkey links the profile to the login table
     user_id= db.Column(db.Integer(), db.ForeignKey("user.id"), nullable= False)
-    name= db.Column(db.String(150), nullable=False)
+    company_name= db.Column(db.String(150), nullable=False, unique= True) 
     website= db.Column(db.String())
-    hr_name= db.Column(db.String())  # --------------------- #
-    hr_contact= db.Column(db.String()) # will try to merge number and name together
-    industry = db.Column(db.String(100))
-    location= db.Column(db.String(100))
+    hr_contact= db.Column(db.String())
+    about_company= db.Column(db.Text)
+    
     approval_status= db.Column(db.String(20), default='PENDING') # JOB status
     is_active= db.Column(db.Boolean, default= True, nullable= False)
     created_at= db.Column(db.DateTime(), default= datetime.now(timezone.utc))
@@ -61,14 +61,20 @@ class Job(db.Model):
     id= db.Column(db.Integer(), primary_key=True)
     company_id= db.Column(db.Integer(), db.ForeignKey("company.id"), nullable= False)
 
-    title= db.Column(db.String(), nullable=False)
+    job_title= db.Column(db.String(), nullable=False)
+    industry= db.Column(db.String())
+    location= db.Column(db.String())
+    job_type= db.Column(db.String())  # Full-time / Intern / Remote
+    
     description= db.Column(db.Text, nullable= False)
     criteria= db.Column(db.String())
     salary= db.Column(db.String())
     last_date= db.Column(db.DateTime, nullable=False)
+
+    status = db.Column(db.String(20), default= 'PENDING')
+
     created_at = db.Column(db.DateTime, default= datetime.now(timezone.utc)) # when company created the job
     approved_at = db.Column(db.DateTime, nullable = True) # when admin approved it 
-    status = db.Column(db.String(20), default= 'PENDING')
 
     #Relationships
     applications= db.relationship('Application', backref='job', lazy=True)

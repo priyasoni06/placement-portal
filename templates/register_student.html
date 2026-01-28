@@ -31,7 +31,7 @@
         <div id="canvas">
             <div id="form-body">
                 <h3 class="text-center">Registeration</h3>
-                <form action="/login" method="POST">
+                <form action="/register_student" method="POST" enctype="multipart/form-data"> 
                     <div class="mb-3">
                         <label for="name">Fullname</label>
                         <input type="text" class="form-control border-secondary" id="name" name="username" placeholder="Username" >
@@ -43,26 +43,34 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="password" class="form-label">Create Password</label>
+                        <label for="password" >Create Password</label>
                         <input type="password" class="form-control border-secondary" id="password" name="pwd" placeholder="Enter Password" >
                     </div>
                     <div class="mb-3">
-                        <label for="dept">Branch/Department</label>
-                        <select class="form-select border-secondary" aria-label="Default select example">
-                        <option selected>Name of the Department/Branch graduating frm</option>
-                        <option value="1">CSE</option>
-                        <option value="2">IT</option>
-                        <option value="3">MECH</option>
+                        <label for="branch">Branch/Department</label>
+                        <select id= "branch" name="branch" class="form-select border-secondary" aria-label="Default select example">
+                        <option selected disabled>Name of the Department/Branch graduating from</option>
+                        <option value="CSE">CSE</option>
+                        <option value="IT">IT</option>
+                        <option value="MECH">MECH</option>
                         </select>   
                     </div>
                     <div class="mb-3">
                         <label for="cgpa" class="form-label">CGPA</label>
-                        <input type="float" class="form-control border-secondary" id="cgpa" name="cgpa" placeholder="Enter ypur CGPA" >
+                        <input type="float" class="form-control border-secondary" id="cgpa" name="cgpa" placeholder="Enter your CGPA" >
+                    </div>
+                    <div class="mb-3">
+                        <label for="sem" class="form-label">Ongoing Semester</label>
+                        <input type="float" class="form-control border-secondary" id="sem" name="sem" placeholder="Enter Ongoing Semester" >
+                    </div>
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Contact Number</label>
+                        <input type="number" class="form-control border-secondary" id="phone" name="phone" placeholder="Enter your Phone Number" >
                     </div>
 
                     <div class="mb-3">
                         <label for="resume" class="form-label">Upload your resume</label>
-                        <input class="form-control border-secondary" type="file" id="resume">
+                        <input class="form-control border-secondary" type="file" name="resume" id="resume">
                     </div>
 
                     <div class="text-center">
