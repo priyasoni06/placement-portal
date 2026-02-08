@@ -1,0 +1,101 @@
+{% extends "admin_base.html" %}
+
+{% block admin_content %}
+    <div class="container">
+        <div>
+            <h2 class="h3 text-dark fw-bold mb-0"> Manage Companies</h2>
+            <p class="text-muted small"> View and manage company records</p>
+        </div>
+        <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2">
+            <form class="d-flex gap-2">
+                <select class="form-select border-0 bg-light" style="max-width: 150px;">
+                    <option>All Status</option>
+                    <option>Industry</option>
+                    <option>Name</option>
+                </select>
+                <input type="text" class="form-control border-0 bg-light" placeholder="Search by company or role...">
+                <button class="btn btn-dark"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+    </div>
+    </div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Company Name</th>
+                        <th>Website</th>
+                        <th>Industry & Location</th>
+                        <th>Status</th>
+                        <th>Joined Date</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for company in companies %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="rounded bg-light p-2 me-2">
+                                    <i class="bi bi-building"></i>
+                                </div>
+                                
+                                <div>
+                                    <a href="{{ company.website_link }}" target="_blank" class="fw-bold text-decoration-none text-dark">
+                                        {{ company.name }} <i class="bi bi-box-arrow-up-right small text-muted ms-1"></i>
+                                    </a>
+                                    <div class="small text-muted">{{ company.user.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ company.website}}</td>
+                        <td>
+                            <div class="fw-semibold">{{ company.industry or 'N/A' }}</div>
+                            <div class="small text-muted"><i class="bi bi-geo-alt-fill me-1"></i>{{ company.location or 'Remote' }}</div>
+                        </td>
+
+                        <td>
+                            {% if company.status == 'APPROVED' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-10 rounded-pill px-3">Active</span>
+                            {% elif company.status == 'PENDING' %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-10 rounded-pill px-3">Pending</span>
+                            {% else %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 rounded-pill px-3">Blocked</span>
+                            {% endif %}
+                        </td>
+
+                        <td>null for now</td>
+
+                        <td class="text-end pe-4">
+                            <div class="btn-group">
+                                <a href="#" class="btn btn-sm btn-light text-secondary" title="View Profile">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                
+                                {% if company.approval_status == 'APPROVED' %}
+                                <a href="#" class="btn btn-sm btn-light text-danger ms-1" title="Blacklist Company">
+                                    <i class="bi bi-slash-circle"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-building-slash display-4 d-block mb-3 opacity-25"></i>
+                            No companies found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

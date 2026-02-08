@@ -1,11 +1,20 @@
 from flask import Flask, request, render_template, flash, redirect, session
 from flask import current_app as app
 from .models import *
-from werkzeug.utils import secure_filename # for security purposes
+# ---------Security----------------------
+from flask_login import login_required, current_user, login_user, logout_user
+from werkzeug.utils import secure_filename 
+from application.functions import *
+
 import os # for resume files saving
+
+from sqlalchemy import or_
 
 app.config["SECRET_KEY"] = "8f42a7305491794b8b5f74c456b8500a" ## to use "flash" funct. cause it uses cookies and session
 
+@app.route("/homepage")
+def homepage():
+    return render_template("index.html")
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -15,12 +24,14 @@ def login():
         this_user= User.query.filter_by(email= email).first()
         if this_user:
             if this_user.password == pwd:
+                #------ Start SESSION -----
+                login_user(this_user) # Here is a cookie (Key Card) for browser"
                 if this_user.role == "admin":
-                    return render_template("admin_dash.html")
+                    return redirect("/admin/dashboard")
                 if this_user.role == "student":
                     return render_template("student_dash.html")
                 if this_user.role == "company":
-                    if not this_user.company.approval_status:
+                    if not this_user.company.status:
                         flash("Awaiting admin approval", "warning")
                         return redirect("/login")
                     return render_template("company_dash.html")
@@ -94,3 +105,134 @@ def company_register():
             return redirect("/") # or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
     return render_template("register_company.html")
 
+@app.route("/logout")
+@no_cache
+def logout():
+    logout_user()
+    flash("you have been logged out", "info")
+    return redirect("/homepage")
+
+@app.route("/admin_dash1")
+def admin_dash1():
+    return render_template("admin_dash1.html")
+
+@app.route("/admin/dashboard")
+@login_required # even before admin_dash run, it checks if the user is logged in or not
+@no_cache
+def admin_dash():
+    if current_user.role != 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+    # getting the id directly frm the session
+    admin= current_user.admin_profile
+   
+    # it replaces this admin = Admin.query.filter_by(user_id=user_id).first()
+    
+    # ------------- Clean Counts (For cards)----------------------------------------------
+    total_students = Student.query.filter_by(status="ACTIVE").count()
+    total_companies= Company.query.filter_by(status='APPROVED', is_active=True).count()
+
+    # Jobs: Only count Approved jobs that haven't expired yet
+    active_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= datetime.now()).count() 
+
+    # Applications: (Optional) Maybe only count applications for active jobs?
+    total_apps= Application.query.count()
+
+    # ------------- separate numbers for the warnings in cards------------------------------------------
+    pending_comp = Company.query.filter_by(status='PENDING').count()
+    pending_jobs = Job.query.filter_by(status='PENDING').count()
+
+    # ---------------------Table Data-----------------------------
+    comp_req= Company.query.filter_by(status="PENDING").all()
+    job_req= Job.query.filter_by(status="PENDING").all()
+    return render_template(
+        "admin_dash.html", 
+        admin=admin, 
+        
+        # The Big Numbers
+        total_students=total_students,
+        total_companies=total_companies,
+        active_jobs=active_jobs,
+        total_apps=total_apps,
+
+        # The Warning Badges
+        pending_comp=pending_comp,
+        pending_jobs=pending_jobs,
+
+        # The Table Lists
+        comp_req=comp_req,
+        job_req=job_req
+    )
+
+@app.route("/admin/companies")
+@login_required
+@no_cache
+def admin_companies():
+    # Security Check
+    if current_user.role!= 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+    
+    companies = Company.query.filter(Company.status == 'APPROVED').all()
+
+    return render_template("admin_companies.html", companies=companies)
+
+@app.route("/approve/companie/<int:company_id>")
+@login_required
+def approve_comp(company_id):
+    if current_user.role!='admin':
+        flash("Unauthorized", "danger")
+        return redirect('/login')
+    company = Company.query.get_or_404(company_id)
+    company.status = 'APPROVED'
+    db.session.commit()
+    flash(f"{company.company_name} has been approved!", 'success')
+    return redirect(f"/admin/dashboard")
+
+@app.route("/reject/companie/<int:company_id>")
+@login_required
+def reject_comp(company_id):
+    if current_user.role!='admin':
+        flash("Unauthorized", "danger")
+        return redirect('/login')
+    company = Company.query.get_or_404(company_id)
+    company.status = 'REJECTED'
+    db.session.commit()
+    flash(f"{company.company_name} has been rejected!", 'danger')
+    return redirect(f"/admin/dashboard")
+
+@app.route("/admin/students")
+@login_required
+@no_cache
+def admin_studnets():
+    # Security Check
+    if current_user.role!= 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+    
+    students = Student.query.all()
+    return render_template("admin_students.html", students=students)
+
+
+@app.route("/admin/manage_drives")
+@login_required
+@no_cache
+def manage_drives():
+    return render_template("admin_drives.html")
+
+@app.route("/approve/drive/<int:drive_id>")
+@login_required
+def approve_drive(drive_id):
+    if current_user.role != 'admin':
+        return redirect('/login')
+        
+    drive = Job.query.get_or_404(drive_id)
+    drive.status = 'APPROVED'
+    db.session.commit()
+    
+    flash("Drive approved! Students can now apply.", "success")
+    return redirect('/admin_drives') # redirect back to the grid
+
+@app.route('/student_drives')
+def drives():
+    return render_template('student_drives.html')

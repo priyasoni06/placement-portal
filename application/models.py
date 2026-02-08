@@ -33,7 +33,7 @@ class Student(db.Model):
     Semester= db.Column(db.Integer(), nullable=False)
     Phone= db.Column(db.Integer(), nullable=False)
     resume= db.Column(db.String(200), nullable=False) # we will store the filename here
-    is_active = db.Column(db.Boolean, default= True, nullable= False)
+    status = db.Column(db.String(), default='ACTIVE', nullable= False)
     created_at = db.Column(db.DateTime(), default= datetime.now(timezone.utc))
 
     # Relationships
@@ -49,8 +49,8 @@ class Company(db.Model):
     hr_contact= db.Column(db.String())
     about_company= db.Column(db.Text)
     
-    approval_status= db.Column(db.String(20), default='PENDING') # JOB status
-    is_active= db.Column(db.Boolean, default= True, nullable= False)
+    status= db.Column(db.String(20), default='PENDING')
+    is_active= db.Column(db.Boolean, default= True, nullable= False) # JOB status
     created_at= db.Column(db.DateTime(), default= datetime.now(timezone.utc))
 
     #Relationships
@@ -98,3 +98,4 @@ class Placement(db.Model):
     application_id = db.Column(db.Integer(), db.ForeignKey('application.id'), nullable= False)
     package = db.Column(db.String(100))
     joining_date = db.Column(db.DateTime(), default = lambda: datetime.now(timezone.utc))
+    ## add if a student is placed or not, to admin_student too
