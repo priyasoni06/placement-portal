@@ -1,4 +1,4 @@
-from flask import Flask, request, render_template, flash, redirect, session
+from flask import Flask, request, render_template, flash, redirect, url_for
 from flask import current_app as app
 from .models import *
 # ---------Security----------------------
@@ -29,12 +29,15 @@ def login():
                 if this_user.role == "admin":
                     return redirect("/admin/dashboard")
                 if this_user.role == "student":
-                    return render_template("student_dash.html")
+                    return redirect(url_for("student_dash"))
                 if this_user.role == "company":
-                    if not this_user.company.status:
+                    if this_user.company_profile.status=="PENDING":
                         flash("Awaiting admin approval", "warning")
-                        return redirect("/login")
-                    return render_template("company_dash.html")
+                        return render_template("company_wait.html")## change it back to /login
+                    if this_user.company_profile.status=="REJECTED":
+                        flash("your request has been rejected by the admin", "danger")
+                        return redirect("/homepage")
+                    return render_template("company_dash.html") 
                 else:
                     flash("Invalid login", "danger")
                     return redirect("/homepage")
@@ -102,7 +105,7 @@ def company_register():
             db.session.add(new_company)
             db.session.commit()
             flash("Registration successful! Please wait for Admin approval.", "success")
-            return redirect("/") # or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
+            return render_template("company_wait.html")# or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
     return render_template("register_company.html")
 
 @app.route("/logout")
@@ -112,7 +115,7 @@ def logout():
     flash("you have been logged out", "info")
     return redirect("/homepage")
 
-@app.route("/admin_dash1")
+@app.route("/students")
 def admin_dash1():
     return render_template("admin_dash1.html")
 
@@ -233,6 +236,59 @@ def approve_drive(drive_id):
     flash("Drive approved! Students can now apply.", "success")
     return redirect('/admin_drives') # redirect back to the grid
 
-@app.route('/student_drives')
+## <-----------------------------Student dash------------------------------------------------------------------>
+
+@app.route("/student/dashboard")
+@login_required
+def student_dash():
+    if current_user.role!= "student":
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+    
+    if not current_user.student_profile.status:
+        flash("Account Deactivated, Please contact the admin", "danger")
+        return redirect("/homepage")
+    ## <--------Dashboard_stats--------------------------------------------------------------------->
+    student = current_user.student_profile
+    applied_count = Application.query.filter_by(student_id=student.id).count()
+    total_drives = Job.query.filter_by(status='APPROVED').count() # Count all globally approved jobs
+    # interviews_done = Application.query.filter_by(student_id=student.id, status='INTERVIEW').count()
+
+    ## <------------checking for offers and others----------------------------------------------------------------->
+    offers = Application.query.filter_by(student_id=student.id, status='OFFERED').all() # or maybe choose SELECTED..?
+    shortlisted_apps = Application.query.filter(
+        Application.student_id == student.id,
+        Application.status.in_(['SHORTLISTED', 'INTERVIEW'])
+    ).all()
+
+    latest_jobs = Job.query.filter_by(status='Approved').order_by(Job.created_at.desc()).limit(2).all() # --- 3. Latest Drives Feed ---
+    return render_template("student_dash.html", 
+                           student=student, 
+                           applied_count=applied_count, 
+                           total_drives=total_drives, 
+                           latest_jobs=latest_jobs,
+                           offers=offers,
+                           shortlisted_apps=shortlisted_apps, 
+                           active_page='dashboard')
+
+@app.route("/student/profile")
+def student_profile():
+    return render_template("student_profile.html")
+
+@app.route("/student/drives")
 def drives():
-    return render_template('student_drives.html')
+    return render_template('student_drives.html', active_page='drives')
+
+@app.route("/student/applications")
+def student_applications():
+    return render_template("student_application.html", active_page='applications')
+
+@app.route("/student/edit_profile")
+def edit_profile():
+    return render_template("student_profile.html")
+
+##-----------------------------------Comapany-----------------------------------------
+
+@app.route("/company/drives")
+def comp_drives():
+    return render_template("company_drives22.html")
