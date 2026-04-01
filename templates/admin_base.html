@@ -22,7 +22,7 @@
 
         /* Ensure the ACTIVE link stays blue and distinct */
         .nav-link.active {
-            background-color: #0d6efd; /* Bootstrap Primary Blue */
+            background-color: rgba(255, 255, 255, 0.15) !important; 
             color: white;
         }
 
@@ -40,22 +40,22 @@
 
                 <ul class="nav nav-pills flex-column mb-auto">
                     <li class="nav-item mb-2">
-                        <a href="/admin/dashboard" class="nav-link text-white d-flex align-items-center gap-2">
+                        <a href="/admin/dashboard" class="nav-link text-white d-flex align-items-center gap-2 {% if active_page == 'admin_dash' %}active{% endif %}">
                             <i class="bi bi-speedometer2"></i>Dashboard
                         </a>
                     </li>
                     <li class="nav-item mb-2">
-                        <a href="/admin/companies" class="nav-link text-white d-flex align-items-center gap-2">
+                        <a href="/admin/companies" class="nav-link text-white d-flex align-items-center gap-2 {% if active_page == 'manage_companies' %}active{% endif %}">
                             <i class="bi bi-building"></i> Manage Companies
                         </a>
                     </li>
                     <li class="nav-item mb-2">
-                        <a href="/admin/students" class="nav-link text-white d-flex align-items-center gap-2">
+                        <a href="/admin/students" class="nav-link text-white d-flex align-items-center gap-2 {% if active_page == 'manage_students' %}active{% endif %}">
                             <i class="bi bi-people"></i> Manage Students
                         </a>
                     </li>
                     <li class="nav-item mb-2">
-                        <a href="/admin/manage_drives" class="nav-link text-white d-flex align-items-center gap-2">
+                        <a href="/admin/manage_drives" class="nav-link text-white d-flex align-items-center gap-2 {% if active_page == 'manage_drives' %}active{% endif %}">
                             <i class="bi bi-briefcase"></i> Placement Drives
                         </a>
                     </li>

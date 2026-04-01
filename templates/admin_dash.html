@@ -109,7 +109,14 @@
                                 <!-- later Add view below it or on a separate “Activity” section to get the full details of the company-->
                             </td>
                             </tr>
-                        {%endfor%}
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-2 text-muted">
+                                <i class="bi bi-building-slash display-2 d-block mb-3 me-5 opacity-25"></i>
+                                No companies found.
+                            </td>
+                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
@@ -144,6 +151,13 @@
                                 <td>
                                     <button class="btn btn-success">Approve</button>
                                     <button class="btn btn-danger">Reject</button>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-2 text-muted">
+                                        <i class="bi bi-person-slash display-2 d-block mb-3 opacity-25"></i>
+                                        No pending jobs found.
+                                    </td>
                                 </tr>
                             {%endfor%}
                         </tbody>

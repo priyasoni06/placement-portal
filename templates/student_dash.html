@@ -2,88 +2,83 @@
 
 {% block content %}
 
-                <div class="row bg-secondary px-3" >  <!-- style = background-color:rgb(236, 245, 255)-->
+<div class="row bg-secondary px-3" >  <!-- style = background-color:rgb(236, 245, 255)-->
                     
                     <!---------------------------Left Section -------------------------------------------->
-                    <div class="col-lg-8 mt-2" > <!-- style = background-color:rgb(236, 245, 255)-->
-                        <div class="row">
-                            <div class="col-lg-4 p-4">
-                                <a href="/student/applications" class="text-decoration-none">
-                                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <h6 class="text-uppercase text-muted fw-semibold mb-0">job applied</h6>
-                                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
-                                            </div>
-                                            <h2 class="fw-bold mb-2">10</h2>
-                                            <div class="small text-muted">
-                                                <i class="bi bi-arrow-up-short text-success"></i> Registered
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
+    <div class="col-lg-8 mt-2" > <!-- style = background-color:rgb(236, 245, 255)-->
+        <div class="row">
+            <div class="col-lg-4 p-4">
+                <a href="/student/applications" class="text-decoration-none">
+                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="text-uppercase text-muted fw-semibold mb-0">job applied</h6>
+                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
                             </div>
-                            <div class="col-lg-4 p-4 ">
-                                <a href="/student/drives" class="text-decoration-none">
-                                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <h6 class="text-uppercase text-muted fw-semibold mb-0"> Drives</h6>
-                                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
-                                            </div>
-                                            <h2 class="fw-bold mb-2">12</h2>
-                                            <div class="small text-muted">
-                                                <i class="bi bi-arrow-up-short text-success"></i> Registered
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                            <div class="col-lg-4 p-4 ">
-                                <a href="/" class="text-decoration-none">
-                                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <h6 class="text-uppercase text-muted fw-semibold mb-0">Interview done</h6>
-                                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
-                                            </div>
-                                            <h2 class="fw-bold mb-2">6</h2>
-                                            <div class="small text-muted">
-                                                <i class="bi bi-arrow-up-short text-success"></i> Registered
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
+                            <h2 class="fw-bold mb-2">10</h2>
+                            <div class="small text-muted">
+                                <i class="bi bi-arrow-up-short text-success"></i> Registered
                             </div>
                         </div>
-                        <!------------- Latest drives ----------------------------------------->
-                        {% if offers %}
-                        <div class="card border-0 bg-success bg-opacity-10 rounded-4 mb-4 shadow-sm">
-                            <div class="card-body p-4 d-flex align-items-center gap-4">
-                                <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
-                                    <i class="bi bi-trophy-fill fs-2"></i>
-                                </div>
-                                <div>
-                                    <h4 class="fw-bold text-success mb-1">Congratulations! 🎉</h4>
-                                    <p class="text-dark mb-0">You have officially secured a placement offer from <strong>{{ offers[0].job.company.company_name }}</strong>. Your hard work paid off!</p>
-                                </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-4 p-4 ">
+                <a href="/student/drives" class="text-decoration-none">
+                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="text-uppercase text-muted fw-semibold mb-0"> Drives</h6>
+                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
+                            </div>
+                            <h2 class="fw-bold mb-2">12</h2>
+                            <div class="small text-muted">
+                                <i class="bi bi-arrow-up-short text-success"></i> Registered
                             </div>
                         </div>
-                        {% elif shortlisted_apps %}
-                            <h5 class="fw-bold text-dark mb-3">Action Required</h5>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-4 p-4 ">
+                <a href="/" class="text-decoration-none">
+                    <div class="card border-0 border-4 border-top border-info shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="text-uppercase text-muted fw-semibold mb-0">Interview done</h6>
+                                <i class="bi bi-people text-info bg-info bg-opacity-10 p-2 rounded"></i>
+                            </div>
+                            <h2 class="fw-bold mb-2">6</h2>
+                            <div class="small text-muted">
+                                <i class="bi bi-arrow-up-short text-success"></i> Registered
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        <!------------- Latest drives ----------------------------------------->
+        {% if offers %}
+            <div class="card border-0 bg-success bg-opacity-10 rounded-4 mb-4 shadow-sm">
+                <div class="card-body p-4 d-flex align-items-center gap-4">
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                        <i class="bi bi-trophy-fill fs-2"></i>
+                    </div>
+                <div>
+                <h4 class="fw-bold text-success mb-1">Congratulations! 🎉</h4>
+                <p class="text-dark mb-0">You have officially secured a placement offer from <strong>{{ offers[0].job.company.company_name }}</strong>. Your hard work paid off!</p>
+            </div>
+        {% elif shortlisted_apps %}
+            <h5 class="fw-bold text-dark mb-3">Action Required</h5>
         
-                            {% for app in shortlisted_apps %}
-                            <div class="alert alert-warning border-0 border-start border-4 border-warning rounded-3 shadow-sm d-flex justify-content-between align-items-center mb-4">
-                                <div>
-                                    <div class="fw-bold text-dark mb-1">
-                                        <i class="bi bi-lightning-charge-fill text-warning me-2"></i> Shortlisted: {{ app.job.job_title }}
-                                    </div>
-                                    <div class="small text-muted">{{ app.job.company.company_name }} has moved your application to the next round!</div>
-                                </div>
-                                <a href="/student/applications" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">View Status</a>
-                            </div>
-                            {% endfor %}
-                        {% endif %}
+            {% for app in shortlisted_apps %}
+                <div class="alert alert-warning border-0 border-start border-4 border-warning rounded-3 shadow-sm d-flex justify-content-between align-items-center mb-4"><div>
+                <div class="fw-bold text-dark mb-1">
+                    <i class="bi bi-lightning-charge-fill text-warning me-2"></i> Shortlisted: {{ app.job.job_title }}
+                </div>
+                <div class="small text-muted">{{ app.job.company.company_name }} has moved your application to the next round!</div>
+                <a href="/student/applications" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">View Status</a>
+            {% endfor %}
+        {% endif %}
                         <!-- {% if not offers %}
                             <h4 class="fw-bold text-dark mb-3">Latest Drives</h4>
                             
@@ -94,136 +89,94 @@
                                 <p class="text-muted">You have secured your placement. New drives are currently hidden based on university policy.</p>
                             </div>
                         {% endif %} -->
-                        <div class="card mt-3 px-2 mx-2 mb-4 bg-light" style="border-radius: 15px;"> 
-                            <div class="card-body">
-                                <h4 class="fw-bold text-dark mb-3">Latest Drives</h4>
-                                {% for job in latest_jobs %}
-                                <div class="card border border-light shadow-sm rounded-4 mb-3 hover-shadow transition-all bg-white">
-                                    <div class="card-body p-4">
-                                        <div class="d-flex justify-content-between align-items-start mb-3">
-                                            <div class="d-flex align-items-center gap-3">
-                                                <div class="d-flex align-items-center justify-content-center border rounded-3 bg-light" style="width: 52px; height: 52px;">
-                                                    <i class="bi bi-google fs-3 text-primary"></i>
-                                                </div>
-                                                <div>
-                                                    <h5 class="fw-bold mb-0 text-dark">{{ job.job_title }}</h5>
-                                                    <div class="small text-muted">{{ job.company.company_name }} • {{ job.location }}</div>
-                                                </div>
-                                            </div>
-                                            
-                                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
-                                                New
-                                            </span>
-                                        </div>
-
-                                        <div class="d-flex flex-wrap gap-2 mb-4">
-                                            <span class="badge bg-light text-dark border fw-normal px-2 py-1">
-                                                <i class="bi bi-cash-stack text-muted me-1"></i>{{ job.salary }}
-                                            </span>
-                                            <span class="badge bg-light text-dark border fw-normal px-2 py-1">
-                                                <i class="bi bi-code-slash text-muted me-1"></i> {{ job.industry or job.role }} <!--{{ job.industry | default(job.role) }}-->
-                                            </span>
-                                        </div>
-
-                                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                                            <div class="small text-muted">
-                                                <i class="bi bi-clock me-1"></i>Ends: {{ job.last_date.strftime('%b %d, %Y') }}
-                                            </div>
-                                            <button class="btn btn-dark btn-sm rounded-pill px-4 fw-bold">Apply Now</button>
-                                        </div>
-
-
+        <div class="card mt-3 px-2 mx-2 mb-4 bg-light" style="border-radius: 15px;"> 
+            <div class="card-body">
+                <h4 class="fw-bold text-dark mb-3">Latest Drives</h4>
+                {% for job in latest_jobs %}
+                    <div class="card border border-light shadow-sm rounded-4 mb-3 hover-shadow transition-all bg-white">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="d-flex align-items-center justify-content-center border rounded-3 bg-light" style="width: 52px; height: 52px;">
+                                        <i class="bi bi-google fs-3 text-primary"></i>
                                     </div>
-                                {% else %}
-                                    <div class="alert alert-light border text-center text-muted">No active drives at the moment. Check back soon!</div>
-                                {% endfor %}
-                                </div>
-
-                                <!-- <div class="card border border-light shadow-sm rounded-4 mb-3 hover-shadow transition-all bg-white">
-                                    <div class="card-body p-4">
-                                        <div class="d-flex justify-content-between align-items-start mb-3">
-                                            <div class="d-flex align-items-center gap-3">
-                                                <div class="d-flex align-items-center justify-content-center border rounded-3 bg-light" style="width: 52px; height: 52px;">
-                                                    <i class="bi bi-microsoft fs-3 text-info"></i>
-                                                </div>
-                                                <div>
-                                                    <h5 class="fw-bold mb-0 text-dark">Backend Developer</h5>
-                                                    <div class="small text-muted">Microsoft • Hyderabad</div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="d-flex flex-wrap gap-2 mb-4">
-                                            <span class="badge bg-light text-dark border fw-normal px-2 py-1">
-                                                <i class="bi bi-cash-stack text-muted me-1"></i> 18 LPA
-                                            </span>
-                                            <span class="badge bg-light text-dark border fw-normal px-2 py-1">
-                                                <i class="bi bi-database text-muted me-1"></i> SQL, Flask
-                                            </span>
-                                        </div>
-
-                                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                                            <div class="small text-muted">
-                                                <i class="bi bi-clock me-1"></i> Closes in 5 days
-                                            </div>
-                                            <button class="btn btn-dark btn-sm rounded-pill px-4 fw-bold">Apply Now</button>
-                                        </div>
-                                    </div>
-                                </div> -->
+                                <div>
+                                <h5 class="fw-bold mb-0 text-dark">{{ job.job_title }}</h5>
+                                <div class="small text-muted">{{ job.company.company_name }} • {{ job.location }}</div>
                             </div>
                         </div>
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
+                            New
+                        </span>
                     </div>
-                    <!-------------------------- right section --------------------------------------------------->
-                    <div class="col-lg-4 pb-1 px-5 mt-2 "> <!-- style="background-color: #f0f6ff80;" -->
-                        <div class="card position-relative mt-3" style="border-radius:15px;">
-                            <div class="card-body" >
-                                <div class="px-2 pb-1 mb-1 border-bottom border-secondary"> 
-                                    <h3 class="text-muted">Student Details</h3>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center text-muted px-3">
-                                    <div class="d-flex align-items-center">
-                                        <i class="bi bi-person-circle" style="font-size:100px;"></i>
-                                        <div class="ms-4">
-                                            <h4 class="mb-1 text-muted fw-bold">{{ student.full_name }}</h4>
-                                            <div class="h6 text-muted">{{ student.branch }} • Roll No: {{ student.roll_no }}</div>
-                                            
-                                        </div>
-                                    </div>
-                                </div>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1">
+                            <i class="bi bi-cash-stack text-muted me-1"></i>{{ job.salary }}
+                        </span>
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1">
+                            <i class="bi bi-code-slash text-muted me-1"></i> {{ job.industry or job.role }} <!--{{ job.industry | default(job.role) }}-->
+                        </span>
+                    </div>
 
-                                <div class="row g-2 mb-4 px-4">
-                                    <div class="col-6">
-                                        <div class="text-muted small mb-1" style="font-size: 0.80rem;">CURRENT CGPA</div>
-                                        <div class=" text-muted fw-bold">{{ student.cgpa }}</div>
-                                    </div>
-                                    <div class="col-6">
-                                        <div class="text-muted small mb-1" style="font-size: 0.80rem;">RESUME</div>
-                                        <div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Uploaded</div>
-                                    </div>
-                                </div>
-                                <div class="edit-btn mb-3 px-2">
-                                    <a href="/student/edit_profile" class="btn border-secondary shadow-sm w-100 fw-bold bg-light rounded-pill text-muted">
-                                        <i class="bi bi-pencil-square me-2"></i>Edit Profile
-                                    </a>
-                                </div>
-                            </div>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div class="small text-muted">
+                            <i class="bi bi-clock me-1"></i>Ends: {{ job.last_date.strftime('%b %d, %Y') }}
                         </div>
-                        <div class="card p-4 mt-4">
-                            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-megaphone-fill text-warning me-2"></i>Announcements</h6>
-                                    
-                            <div class="border-start border-3 border-primary ps-3 mb-3">
-                                <div class="small fw-bold text-dark mb-1">Google Deadline Extended</div>
-                                    <div class="text-muted" style="font-size: 0.8rem;">The deadline for the SDE intern role has been moved to Friday.</div>
-                                </div>
-                                    
-                                <div class="border-start border-3 border-secondary ps-3">
-                                    <div class="small fw-bold text-dark mb-1">Update Profiles</div>
-                                    <div class="text-muted" style="font-size: 0.8rem;">Please ensure all backlogs are updated in your ID card.</div>
-                                </div>
-                            </div>
+                        <button class="btn btn-dark btn-sm rounded-pill px-4 fw-bold">Apply Now</button>
+                    </div>
+                {% else %}
+                    <div class="alert alert-light border text-center text-muted">No active drives at the moment. Check back soon!</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+                    <!-------------------------- right section --------------------------------------------------->
+    <div class="col-lg-4 pb-1 px-5 mt-2 "> <!-- style="background-color: #f0f6ff80;" -->
+        <div class="card position-relative mt-3" style="border-radius:15px;">
+            <div class="card-body" >
+                <div class="px-2 pb-1 mb-1 border-bottom border-secondary"> 
+                    <h3 class="text-muted">Student Details</h3>
+                </div>
+                <div class="d-flex justify-content-between align-items-center text-muted px-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-person-circle" style="font-size:100px;"></i>
+                        <div class="ms-4">
+                            <h4 class="mb-1 text-muted fw-bold">{{ student.full_name }}</h4> <!--lets see if we can make it a bit stylish -->
+                            <div class="h6 text-muted">{{ student.branch }} • Roll No: {{ student.roll_no }}</div>
                         </div>
                     </div>
                 </div>
+                <div class="row g-2 mb-4 px-4">
+                    <div class="col-6">
+                        <div class="text-muted small mb-1" style="font-size: 0.80rem;">CURRENT CGPA</div>
+                        <div class=" text-muted fw-bold">{{ student.cgpa }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted small mb-1" style="font-size: 0.80rem;">RESUME</div>
+                        <div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>Uploaded</div>
+                    </div>
+                </div>
+                <div class="edit-btn mb-3 px-2">
+                    <a href="/student/edit_profile" class="btn border-secondary shadow-sm w-100 fw-bold bg-light rounded-pill text-muted">
+                        <i class="bi bi-pencil-square me-2"></i>Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="card p-4 mt-4">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-megaphone-fill text-warning me-2"></i>Announcements</h6>
+            <div class="border-start border-3 border-primary ps-3 mb-3">
+                <div class="small fw-bold text-dark mb-1">Google Deadline Extended</div>
+                <div class="text-muted" style="font-size: 0.8rem;">The deadline for the SDE intern role has been moved to Friday.</div>
+            </div>
+                                    
+            <div class="border-start border-3 border-secondary ps-3">
+                <div class="small fw-bold text-dark mb-1">Update Profiles</div>
+                <div class="text-muted" style="font-size: 0.8rem;">Please ensure all backlogs are updated in your ID card.</div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 <!--

@@ -49,6 +49,7 @@ def login():
             return redirect("/homepage")
     return render_template("login.html")
 
+# DO MUST NAME AND ALL ENTRIES TO FILL (EXCEPT RESUME)
 @app.route("/register_student", methods= ["GET", "POST"])
 def stud_register():
     if request.method== "POST":
@@ -61,6 +62,10 @@ def stud_register():
         sem= request.form["sem"]
         phone= request.form["phone"]
         resume= request.files.get("resume")
+
+        if not email or not pwd:
+            flash("Email and Password are required!", "error")
+            return redirect("/register_student")
         this_user= User.query.filter_by(email=email).first()
         if this_user:
             flash("This account already exists!, Please login", "info")
@@ -69,12 +74,12 @@ def stud_register():
             # ------------- Resume Handling ----------------------------------
             if resume and resume.filename:
                 filename= secure_filename(resume.filename)
-                upload_path = os.path.join("static/uploads", filename)
+                upload_path = os.path.join("static/uploads/resume", filename)
                 resume.save(upload_path)
             else:
                 upload_path = None
             
-            new_user= User(email=email, password= pwd, role="student")
+            new_user= User(email=email, password=pwd, role="student")
             new_student= Student(full_name=username, branch=branch, cgpa=cgpa, Semester=sem, Phone=phone, resume=upload_path, user= new_user)
             db.session.add(new_student)
             db.session.commit()
@@ -164,21 +169,62 @@ def admin_dash():
 
         # The Table Lists
         comp_req=comp_req,
-        job_req=job_req
+        job_req=job_req,
+        active_page = 'admin_dash'
     )
 
 @app.route("/admin/companies")
 @login_required
 @no_cache
 def admin_companies():
-    # Security Check
+    
     if current_user.role!= 'admin':
         flash("Access Denied", "danger")
         return redirect("/homepage")
     
-    companies = Company.query.filter(Company.status == 'APPROVED').all()
+    search_query = request.args.get('search', '')
+    status = request.args.get('status','')
+    joined_after = request.args.get('joined_after', '')
 
-    return render_template("admin_companies.html", companies=companies)
+    ## AFTER WE ADD THE COLUMN IN MODEL
+    # industry = request.args.get('industry', '')
+    # location = request.args.get('location', '')
+    
+    query = Company.query
+    if status:
+        query = query.filter(Company.status == status)
+
+    # if industry:
+    #     query = query.filter(Company.industry.ilike(f'%{industry}%'))
+    # if location:
+    #     query = query.filter(Company.industry.ilike(f'%{location}%'))
+
+    # if joined_after: #string → parse → time
+    #     try: 
+    #         date_obj = datetime.strptime(joined_after, '%Y-%m-%d')
+    #         query = query.filter(Company.created_at >= date_obj)
+    #     except ValueError:
+    #         pass ## should raise an error for invalid search......
+    if search_query:
+        query = query.join(User).filter(
+            db.or_(
+                Company.company_name.ilike(f'%{search_query}%'),
+                User.email.ilike(f'%{search_query}%'),
+                # Company.industry.ilike(f'%{search}%'),
+                # Company.location.ilike(f'%{search}%'),
+                db.cast(Company.created_at, db.String).ilike(f'%{search_query}%')
+            )
+        )
+
+    companies = query.order_by(Company.created_at.desc()).all()
+
+    return render_template("admin_companies.html",
+                           companies=companies,
+                           current_search=search_query,
+                           current_status=status,
+                        #   current_industry=industry,
+                        #   current_location=location,
+                           active_page = 'manage_companies')
 
 @app.route("/approve/companie/<int:company_id>")
 @login_required
@@ -213,15 +259,43 @@ def admin_studnets():
         flash("Access Denied", "danger")
         return redirect("/homepage")
     
-    students = Student.query.all()
-    return render_template("admin_students.html", students=students)
+    search_query = request.args.get('search', '')
+    dept_filter = request.args.get('dept', '')
+    account_status = request.args.get('status', '')
+    min_cgpa = request.args.get('min_cgpa', type=float)
+
+    query = Student.query
+
+    if dept_filter:
+        query = query.filter(Student.branch == dept_filter)
+    if account_status:
+        query = query.filter(Student.status == account_status)
+    if min_cgpa:    
+        query = query.filter(Student.cgpa >= min_cgpa)
+    if search_query:
+        query = query.join(User).filter(
+            db.or_(
+                Student.full_name.ilike(f'%{search_query}%'), #-----chech out when we change the student model------------------>
+                User.email.ilike(f'%{search_query}%'),
+                Student.branch.ilike(f'%{search_query}%')
+            )
+        )
+    students = query.order_by(Student.created_at.desc()).all()
+    return render_template("admin_students.html",
+                            students=students,
+                            current_search = search_query,
+                            current_status = account_status,
+                            current_cgpa = min_cgpa,
+                            current_dept = dept_filter,
+                            active_page = 'manage_students'
+                            )
 
 
 @app.route("/admin/manage_drives")
 @login_required
 @no_cache
 def manage_drives():
-    return render_template("admin_drives.html")
+    return render_template("admin_drives.html", active_page = 'manage_drives')
 
 @app.route("/approve/drive/<int:drive_id>")
 @login_required
@@ -271,21 +345,73 @@ def student_dash():
                            shortlisted_apps=shortlisted_apps, 
                            active_page='dashboard')
 
-@app.route("/student/profile")
-def student_profile():
-    return render_template("student_profile.html")
 
 @app.route("/student/drives")
+@login_required
 def drives():
-    return render_template('student_drives.html', active_page='drives')
+    student = current_user.student_profile
+
+    search_query = request.args.get('search', '')
+    status_filter = request.args.get('status', 'ALL')
+
+    query = Job.query.join(Job.company)
+
+    if status_filter == 'ACTIVE':
+        query = query.filter(Job.status == "APPROVED")
+    elif status_filter == "ENDED":
+        query = query.filter(Job.status == 'ENDED')
+
+    if search_query:
+        query = query.filter(
+            db.or_(
+                Job.job_title.ilike(f'%{search_query}%'),
+                Job.company.has(company_name=search_query)
+            )
+        )
+    filtered_jobs = query.order_by(Job.created_at.desc()).all()
+    return render_template('student_drives.html',
+                           jobs = filtered_jobs,
+                           current_search = search_query,
+                           current_status = status_filter,
+                           active_page='drives')
 
 @app.route("/student/applications")
 def student_applications():
     return render_template("student_application.html", active_page='applications')
 
-@app.route("/student/edit_profile")
+@app.route("/student/edit_profile", methods=["GET", "POST"])
+@login_required
 def edit_profile():
-    return render_template("student_profile.html")
+    student= current_user.student_profile
+
+    if request.method == 'POST':
+        student.phone = request.form.get('phone')
+        student.cgpa = float(request.form.get('cgpa'))
+        student.Semester = request.form.get("sem")
+        resume = request.files.get("resume")
+
+        #------- Resume Upload------------------------------------
+        if not resume.filename.lower().endswith('.pdf'):
+                flash("Error: Resumes must be uploaded as PDF files.", "danger")
+                return redirect("/student/edit-profile")
+        if resume and resume.filename != '':
+            filename= secure_filename(resume.filename)
+            upload_path = os.path.join("static/uploads/resume", filename)
+            resume.save(upload_path)
+            student.resume = upload_path
+
+        #------- Profile_img-----------------------------------------
+        # profile_pic = request.files.get('profile_picture')
+        # if profile_pic and profile_pic.filename != '':
+        #     filename = secure_filename(profile_pic.filename)
+        #     upload_path = os.path.join("/static/uploads/profile_pic", filename)
+        #     profile_pic.save(upload_path)
+        #     student.profile_pic = upload_path
+        # db.session.commit()
+        # flash("Profile updated successfully!", "success")
+        # return redirect("/student/dashboard")
+
+    return render_template("student_profile.html", student=student)
 
 ##-----------------------------------Comapany-----------------------------------------
 
