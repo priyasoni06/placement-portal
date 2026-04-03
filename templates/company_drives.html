@@ -1,0 +1,158 @@
+{% extends "company_base.html" %}
+
+{% block company_content %}
+<div class="container-fluid px-4 py-4 bg-light" style="min-height: 100vh;">
+    
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Manage Drives</h2>
+            <p class="text-muted mb-0">Manage upcoming and ongoing job openings</p>
+        </div>
+        <a href="/company/post-job" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
+            <i class="bi bi-plus-lg"></i> Create New Drive
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-pill mb-4" style="width: 810px;">
+        <div class="card-body p-2">
+            <form class="d-flex align-items-center gap-2">
+                <select class="form-select border-0 bg-transparent fw-medium text-dark" style="max-width: 150px; cursor: pointer;">
+                    <option value="">All Status</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="PENDING">Pending</option>
+                </select>
+                <div class="vr mx-2 text-muted"></div>
+                <div class="input-group flex-grow-1">
+                    <input type="text" class="form-control border-0 bg-transparent shadow-none" placeholder="Search by role or ID...">
+                </div>
+                <button type="button" class="btn btn-dark rounded-circle d-flex align-items-center justify-content-center p-0 me-1" style="width: 40px; height: 40px; min-width: 40px;">
+                    <i class="bi bi-search text-white"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 bg-white position-relative">
+                <div class="card-body p-4 d-flex flex-column">
+                    
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="bg-primary bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center text-primary fw-bold fs-4" style="width: 50px; height: 50px;">
+                            T </div>
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1 border border-success border-opacity-25">Active</span>
+                    </div>
+                    
+                    <h5 class="fw-bold text-dark mb-1">Software Engineer</h5>
+                    <p class="text-muted small mb-3">TechNova Solutions • Bangalore</p>
+                    
+                    <div class="d-flex gap-2 mb-4">
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-cash me-1"></i> 24 LPA</span>
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-people me-1"></i> CSE/ECE</span>
+                    </div>
+                    
+                    <div class="mb-4 mt-auto">
+                        <div class="d-flex justify-content-between align-items-end mb-1">
+                            <span class="small text-muted fw-medium">Applicants</span>
+                            <span class="fw-bold text-dark fs-5">124</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-primary rounded-pill" style="width: 45%"></div>
+                        </div>
+                    </div>
+                    
+                    <a href="#" class="btn btn-outline-primary w-100 rounded-pill fw-bold mb-4">Manage Applications</a>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div class="small text-muted"><i class="bi bi-clock me-1"></i> posted: 2 days ago</div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-light btn-sm text-primary rounded-2 px-2 py-1"><i class="bi bi-pencil-square"></i></button>
+                            <button class="btn btn-light btn-sm text-danger rounded-2 px-2 py-1"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 bg-white position-relative" style="opacity: 0.85;">
+                <div class="card-body p-4 d-flex flex-column">
+                    
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="bg-secondary bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center text-secondary fw-bold fs-4" style="width: 50px; height: 50px;">
+                            T
+                        </div>
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1 border border-secondary border-opacity-25">Closed</span>
+                    </div>
+                    
+                    <h5 class="fw-bold text-dark mb-1">Data Analyst Intern</h5>
+                    <p class="text-muted small mb-3">TechNova Solutions • Remote</p>
+                    
+                    <div class="d-flex gap-2 mb-4">
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-cash me-1"></i> 40k/mo</span>
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-people me-1"></i> All Depts</span>
+                    </div>
+                    
+                    <div class="mb-4 mt-auto">
+                        <div class="d-flex justify-content-between align-items-end mb-1">
+                            <span class="small text-muted fw-medium">Applicants</span>
+                            <span class="fw-bold text-dark fs-5">450</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-secondary rounded-pill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    
+                    <a href="#" class="btn btn-light border w-100 rounded-pill fw-bold text-muted mb-4">View Results</a>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div class="small text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Completed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 border-0 shadow-sm rounded-4 bg-white position-relative" style="opacity: 0.85;">
+                <div class="card-body p-4 d-flex flex-column">
+                    
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="bg-info bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center text-info fw-bold fs-4" style="width: 50px; height: 50px;">
+                            T
+                        </div>
+                        <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-1 border border-warning border-opacity-25">Pending</span>
+                    </div>
+                    
+                    <h5 class="fw-bold text-dark mb-1">Data Analyst Intern</h5>
+                    <p class="text-muted small mb-3">TechNova Solutions • Remote</p>
+                    
+                    <div class="d-flex gap-2 mb-4">
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-cash me-1"></i> 40k/mo</span>
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-people me-1"></i> All Depts</span>
+                    </div>
+                    
+                    <div class="mb-4 mt-auto">
+                        <div class="d-flex justify-content-between align-items-end mb-1">
+                            <span class="small text-muted fw-medium">Applicants</span>
+                            <span class="fw-bold text-dark fs-5">0</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-secondary rounded-pill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <a href="#" class="btn btn-light border w-100 rounded-pill fw-bold text-muted mb-4 disabled">View Results</a>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div class="small text-warning fw-bold"><i class="bi bi-check-circle-fill me-1"></i> waiting for admin approval</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!---------------------- should we also show the blacklisted one.....-------------------------->
+
+    </div>
+
+    </div>
+{% endblock %}
