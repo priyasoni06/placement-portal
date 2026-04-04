@@ -37,7 +37,7 @@ def login():
                     if this_user.company_profile.status=="REJECTED":
                         flash("your request has been rejected by the admin", "danger")
                         return redirect("/homepage")
-                    return render_template("company_dash.html") 
+                    return redirect("/company/dashboard")
                 else:
                     flash("Invalid login", "danger")
                     return redirect("/homepage")
@@ -414,7 +414,49 @@ def edit_profile():
     return render_template("student_profile.html", student=student)
 
 ##-----------------------------------Comapany-----------------------------------------
+@app.route("/company/dashboard")
+def comp_dash():
+
+    if current_user.role != "company":
+        return redirect("/homepage")
+    
+    company = current_user.company_profile
+    if not company:
+        print("Company profile is missing!")
+
+    # alerting thm if the admin hasn't approved their account yet
+    # if company.status != 'APPROVED':
+    #     flash("Your account is currently pending admin approval. You can prepare drives, but they won't be visible to students yet.", "warning")
+
+    active_drives = Job.query.filter_by(company_id=company.id, status='APPROVED').count()
+    # joining Job to Application so tht we only count applications for THIS company's jobs
+    total_applicants = Application.query.join(Job).filter(Job.company_id == company.id).count()
+
+    shortlisted_count = Application.query.join(Job).filter(
+        Job.company_id == company.id,
+        Application.status.in_(['SHORTLISTED', 'INTERVIEW', 'OFFERED'])
+    ).count()
+    latest_drives = Job.query.filter_by(company_id=company.id).order_by(Job.created_at.desc()).limit(3).all()
+    latest_applicants = Application.query.join(Job).filter(Job.company_id == company.id).order_by(Application.date_applied.desc()).limit(3).all()
+
+    return render_template("company_dash.html",
+                           company = company,
+                           active_drives= active_drives,
+                           total_applicants = total_applicants,
+                           shortlisted_count = shortlisted_count,
+                           latest_drives = latest_drives,
+                           latest_applicants = latest_applicants,
+                           active_page = "dashboard")
+
+
+@app.route("/company/create_drives")
+def create_drives():
+    return render_template("create_drive.html")
 
 @app.route("/company/drives")
 def comp_drives():
-    return render_template("company_drives22.html")
+    return render_template("company_drives.html", active_page = "manage_drives")
+
+@app.route("/company/applicants")
+def comp_app():
+    return render_template("company_applicants.html")
