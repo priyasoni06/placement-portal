@@ -120,9 +120,6 @@ def logout():
     flash("you have been logged out", "info")
     return redirect("/homepage")
 
-@app.route("/students")
-def admin_dash1():
-    return render_template("admin_dash1.html")
 
 @app.route("/admin/dashboard")
 @login_required # even before admin_dash run, it checks if the user is logged in or not
@@ -226,7 +223,7 @@ def admin_companies():
                         #   current_location=location,
                            active_page = 'manage_companies')
 
-@app.route("/approve/companie/<int:company_id>")
+@app.route("/approve/company/<int:company_id>")
 @login_required
 def approve_comp(company_id):
     if current_user.role!='admin':
@@ -238,7 +235,7 @@ def approve_comp(company_id):
     flash(f"{company.company_name} has been approved!", 'success')
     return redirect(f"/admin/dashboard")
 
-@app.route("/reject/companie/<int:company_id>")
+@app.route("/reject/company/<int:company_id>")
 @login_required
 def reject_comp(company_id):
     if current_user.role!='admin':
@@ -249,6 +246,32 @@ def reject_comp(company_id):
     db.session.commit()
     flash(f"{company.company_name} has been rejected!", 'danger')
     return redirect(f"/admin/dashboard")
+
+@app.route("/approve/drive/<int:drive_id>")
+@login_required
+def approve_drive(drive_id):
+    if current_user.role!= "admin":
+        flash("Unauthorized", "danger")
+        return redirect('/login')
+    drive = Job.query.get_or_404(drive_id) 
+    drive.status = 'APPROVED'
+    db.session.commit()
+    flash(f"{drive.job_title} job posting from {drive.company.company_name} has been approved!", 'success')
+    return redirect('/admin/dashboard')
+
+@app.route("/reject/drive/<int:drive_id>")
+@login_required
+def reject_drive(drive_id):
+    if current_user.role!= "admin":
+        flash("Unauthorized", "danger")
+        return redirect('/login')
+    drive = Job.query.get_or_404(drive_id) 
+    drive.status = 'REJECTED'
+    db.session.commit()
+    flash(f"{drive.job_title} job posting from {drive.company.company_name} has been rejected!", 'danger')
+    return redirect('/admin/dashboard')
+
+
 
 @app.route("/admin/students")
 @login_required
@@ -296,19 +319,6 @@ def admin_studnets():
 @no_cache
 def manage_drives():
     return render_template("admin_drives.html", active_page = 'manage_drives')
-
-@app.route("/approve/drive/<int:drive_id>")
-@login_required
-def approve_drive(drive_id):
-    if current_user.role != 'admin':
-        return redirect('/login')
-        
-    drive = Job.query.get_or_404(drive_id)
-    drive.status = 'APPROVED'
-    db.session.commit()
-    
-    flash("Drive approved! Students can now apply.", "success")
-    return redirect('/admin_drives') # redirect back to the grid
 
 ## <-----------------------------Student dash------------------------------------------------------------------>
 
@@ -449,13 +459,68 @@ def comp_dash():
                            active_page = "dashboard")
 
 
-@app.route("/company/create_drives")
+@app.route("/company/create_drives", methods=["GET", "POST"])
 def create_drives():
+    if current_user.role!= "company":
+        return redirect("/homepage")
+    
+    if request.method == "POST":
+        title = request.form.get('job_title')
+        job_type = request.form.get('job_type')
+        industry = request.form.get('industry')
+        location = request.form.get('location')
+        salary = request.form.get('salary')
+        description = request.form.get('description')
+        criteria = request.form.get('criteria')
+        deadline_str = request.form.get('last_date')
+
+        if deadline_str:
+            deadline_date = datetime.strptime(deadline_str, '%Y-%m-%d')
+
+        new_job = Job(
+            company_id=current_user.company_profile.id,
+            job_title=title,
+            job_type=job_type,
+            industry=industry,
+            location=location,
+            salary=salary,
+            description=description,
+            criteria=criteria,
+            last_date=deadline_date,
+            status='PENDING' # Always pending until Admin approves!
+        )
+
+        db.session.add(new_job)
+        db.session.commit()
+        flash("Drive created successfully! Waiting for Admin approval.", "success")
+        return redirect("/company/dashboard")
     return render_template("create_drive.html")
 
 @app.route("/company/drives")
 def comp_drives():
-    return render_template("company_drives.html", active_page = "manage_drives")
+    if current_user.role!= "company":
+        return redirect("/homepage")
+
+    company= current_user.company_profile
+
+    search_query = request.args.get('search', '')
+    status = request.args.get('status', '')
+    query = Job.query.filter_by(company_id=company.id)
+
+    if status:
+        query = query.filter(Job.status == status)
+    drives = query.order_by(Job.created_at.desc()).all()
+    if search_query:
+        query = query.filter(Job.job_title.ilike(f'%{search_query}%'))
+
+    current_time = datetime.now(timezone.utc)
+
+    return render_template("company_drives.html",
+                           drives=drives,
+                           current_search=search_query,
+                           current_status=status,
+                           now=current_time,
+                           active_page = "manage_drives")
 
 @app.route("/company/applicants")
 def comp_app():
