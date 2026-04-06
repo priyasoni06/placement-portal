@@ -9,9 +9,9 @@
             <p class="text-muted mb-0">Review and manage candidate applications across all drives.</p>
         </div>
         
-        <button class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
+        <!-- <button class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
             <i class="bi bi-download"></i> Export CSV
-        </button>
+        </button> -->
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 mb-4">
@@ -21,24 +21,28 @@
                 <div class="col-md-7 d-flex gap-2">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-light text-muted"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control border-light bg-light" placeholder="Search applicant name, email, or skills...">
+                        <input type="text" name="search_query" value="{{ current_search }}"class="form-control border-light bg-light" placeholder="Search applicant name, branch, or CGPA...">
                     </div>
-                    <button type="button" class="btn btn-dark px-4 fw-bold shadow-sm">Filter</button>
+                    <button type="submit" class="btn btn-dark px-4 fw-bold shadow-sm">Filter </button>
                 </div>
                 <div class="col-md-2">
-                    <select class="form-select border-light bg-light fw-medium">
+                    <select class="form-select border-light bg-light fw-medium" name="status">
                         <option value="">Status...</option>
-                        <option value="APPLIED">New Applied</option>
-                        <option value="SHORTLISTED">Shortlisted</option>
-                        <option value="INTERVIEW">Interviewing</option>
-                        <option value="REJECTED">Rejected</option>
+                        <option value="APPLIED" {% if current_status == 'APPLIED' %}selected{% endif %}>New</option>
+                        <option value="SHORTLISTED" {% if current_status == 'SHORTLISTED' %}selected{% endif %}>Shortlisted</option>
+                        <option value="INTERVIEW" {% if current_status == 'INTERVIEW' %}selected{% endif %}>Interviewing</option>
+                        <option value="SELECTED" {% if current_status == 'SELECTED' %}selected{% endif %}>Selected</option>
+                        <option value="REJECTED" {% if current_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <select class="form-select border-light bg-light fw-medium">
+                    <select class="form-select border-light bg-light fw-medium" name="drive_id">
                         <option value="">Filter by Drive...</option>
-                        <option value="1">Software Engineer</option>
-                        <option value="2">Data Analyst Intern</option>
+                        {% for drive in comp_drives %}
+                            <option value="{{ drive.id }}" {% if current_job == drive.id|string %}selected{% endif %}>
+                                {{ drive.job_title }}
+                            </option>
+                        {% endfor %}
                     </select>
                 </div>
 
@@ -61,56 +65,108 @@
                     </tr>
                 </thead>
                 <tbody class="border-top-0">
-                    
-                    <tr style="cursor: pointer;">
-                        <td class="ps-4 py-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
-                                    PS
+                    {% for app in applicants %}
+                        <tr style="cursor: pointer;">
+                            <td class="ps-4 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
+                                        {{ app.student.full_name[0] | upper }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark mb-0">{{ app.studnet.full_name }}</div>
+                                        <div class="small text-muted">{{ app.student.user.email }}</div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <div class="fw-bold text-dark mb-0">Priya Soni</div>
-                                    <div class="small text-muted">priya@student.college.edu</div>
+                            </td>
+                            <td>
+                                <div class="fw-medium text-dark">{{ app.job.job_title }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ app.student.cgpa }} <span class="text-muted fw-normal mx-1">•</span> <span class="badge bg-light text-secondary border">{{ app.student.branch }}</span></div>
+                            </td>
+                            <td>
+                                <div class="text-muted small"><i class="bi bi-calendar-event me-1"></i> 
+                                    {% if app.date_applied %}
+                                        {{ app.date_applied.strftime('%b %d, %Y') }}
+                                    {% endif %}
                                 </div>
-                            </div>
-                        </td>
-                        <td>
-                            <div class="fw-medium text-dark">Software Engineer</div>
-                        </td>
-                        <td>
-                            <div class="fw-bold text-dark">8.5 <span class="text-muted fw-normal mx-1">•</span> <span class="badge bg-light text-secondary border">CSE</span></div>
-                        </td>
-                        <td>
-                            <div class="text-muted small"><i class="bi bi-calendar-event me-1"></i> Today</div>
-                        </td>
-                        <td>
-                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">New</span>
-                        </td>
-                        <td class="text-end pe-4 align-middle" >
-                            <div class="d-flex flex-column align-items-end gap-2">
-                                
-                                <div class="d-flex gap-2 w-100 justify-content-end">
-                                    <button class="btn btn-sm bg-opacity-10 text-success bg-success border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="Shortlist">
-                                        <i class="bi bi-check-lg me-1"></i>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">New</span>
+                                {% if app.status == 'APPLIED' %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">Applied</span>
+                                {% elif app.status == 'SHORTLISTED' or app.status == 'INTERVIEW' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1">Shortlisted</span>
+                                {% elif app.status == 'REJECTED' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-1">Rejected</span>
+                                <!---------------- see if it works for Selected or new --------------------------------------------------------->
+                                {% else %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">{{ app.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4 align-middle" >
+                                <div class="d-flex justify-content-end align-items-center gap-2">
+
+                                    <a href="/company/student_profile/{{ app.student.id }}" class="btn btn-sm text-secondary bg-secondary bg-opacity-10 border-0 rounded-circle" title="View Profile">
+                                        <i class="bi bi-eye-fill"></i>
+                                    </a>
+        
+                                    {% if app.status == 'APPLIED' %}
+                                        <a href="/company/update_application/{{ app.id }}/SHORTLISTED" class="btn btn-sm text-primary bg-primary bg-opacity-10 border-0 rounded-circle" title="Shortlist"><i class="bi bi-check-lg"></i></a>
+                                        <a href="/company/update_application/{{ app.id }}/REJECTED" class="btn btn-sm text-danger bg-danger bg-opacity-10 border-0 rounded-circle" title="Reject"><i class="bi bi-x-lg"></i></a>
+                                    
+                                    {% elif app.status == 'SHORTLISTED' %}
+                                        <a href="/company/update_application/{{ app.id }}/INTERVIEW" class="btn btn-sm text-warning bg-warning bg-opacity-10 border-0 rounded-pill px-3 fw-bold" style="font-size: 0.75rem;">Schedule Interview</a>
+                                        <a href="/company/update_application/{{ app.id }}/REJECTED" class="btn btn-sm text-danger bg-danger bg-opacity-10 border-0 rounded-circle" title="Reject"><i class="bi bi-x-lg"></i></a>
+                                    
+                                    {% elif app.status == 'INTERVIEW' %}
+                                        <a href="/company/update_application/{{ app.id }}/OFFERED" class="btn btn-sm text-success bg-success bg-opacity-10 border-0 rounded-pill px-3 fw-bold" style="font-size: 0.75rem;">Offer Placement</a>
+                                        <a href="/company/update_application/{{ app.id }}/REJECTED" class="btn btn-sm text-danger bg-danger bg-opacity-10 border-0 rounded-circle" title="Reject"><i class="bi bi-x-lg"></i></a>
+                                    {% endif %}
+                                    
+                                    <a href="#" class="btn btn-sm text-secondary bg-secondary bg-opacity-10 border-0 rounded-circle" title="View Profile"><i class="bi bi-eye-fill"></i></a>
+                                </div>
+
+                                <!-- <div class="d-flex flex-column align-items-end gap-2"> -->
+                                    
+                                    <!-- <div class="d-flex gap-2 w-100 justify-content-end">
+                                        <button class="btn bg-opacity-10 text-success bg-success border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="Shortlist" >
+                                            <i class="bi bi-check-lg me-1"></i>
+                                        </button>
+                                        
+                                        <button class="btn btn-outline-danger bg-opacity-10 bg-danger text-danger border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="Reject">
+                                            <i class="bi bi-x-lg me-1"></i>
+                                        </button>
+
+                                        <a class="btn bg-opacity-10 bg-secondary text-muted border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="View details">
+                                            <i class="bi bi-eye me-1"></i>
+                                        </a>
+
+                                    </div> -->
+
+                                    <!-- <button class="btn btn-sm text-success bg-success bg-opacity-10 border-0 rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="Shortlist">
+                                        <i class="bi bi-check-lg"></i>
                                     </button>
                                     
-                                    <button class="btn btn-sm bg-opacity-10 bg-danger text-danger border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="Reject">
-                                        <i class="bi bi-x-lg me-1"></i>
+                                    <button class="btn btn-sm text-danger bg-danger bg-opacity-10 border-0 rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="Reject">
+                                        <i class="bi bi-x-lg"></i>
                                     </button>
-
-                                    <a class="btn btn-sm bg-opacity-10 bg-secondary text-muted border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="View details">
-                                        <i class="bi bi-eye me-1"></i>
-                                    </a>
-
+                                    
+                                    <button class="btn btn-sm text-secondary bg-secondary bg-opacity-10 border-0 rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" title="View Profile">
+                                        <i class="bi bi-eye-fill"></i>
+                                    </button> -->
                                 </div>
-                                
-                                
-                                
-                            </div>
-                        </td>
-                    </tr>
-
-                    <tr style="cursor: pointer;">
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox display-4 d-block mb-3 opacity-25"></i>
+                                No applicants found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    <!-- <tr style="cursor: pointer;">
                         <td class="ps-4 py-3">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="bg-secondary bg-opacity-10 text-secondary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
@@ -133,7 +189,7 @@
                         </td>
                         <td>
                             <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1 border border-success border-opacity-25">Shortlisted</span>
-                        </td>
+                        </td> -->
                         <!-- <td class="text-end pe-4 align-middle" >
                             <div class="d-flex flex-column align-items-end gap-2">
                                 
@@ -145,42 +201,15 @@
                                     <button class="btn btn-sm bg-opacity-10 bg-danger text-danger border-0 fw-bold flex-grow-1 rounded-pill transition-all" title="Reject">
                                         <i class="bi bi-x-lg me-1"></i>
                                     </button>
-
-                                    
-
                                 </div>
-                                
                                 <a href="#" class="btn btn-sm btn-dark rounded-pill fw-bold w-100">
                                     View Details
                                 </a>
-                                
                             </div>
                         </td> -->
-
-                        <td class="text-end pe-4">
-                            <div class="btn-group">
-                                <a href="#" class="btn btn-sm btn-light text-dark fw-bold border">View Profile</a>
-                                <button type="button" class="btn btn-sm btn-light text-dark border dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown"></button>
-                                <ul class="dropdown-menu shadow-sm border-0">
-                                    <li><a class="dropdown-item text-primary fw-medium" href="#"><i class="bi bi-trophy me-2"></i>Extend Offer</a></li>
-                                    <li><a class="dropdown-item fw-medium" href="#"><i class="bi bi-envelope me-2"></i>Message</a></li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item text-danger fw-medium" href="#"><i class="bi bi-x-circle me-2"></i>Reject</a></li>
-                                </ul>
-                            </div>
-                        </td>
-
-
-
-
-                    </tr>
-
                 </tbody>
             </table>
         </div>
-        
-        
     </div>
-
 </div>
 {% endblock %}

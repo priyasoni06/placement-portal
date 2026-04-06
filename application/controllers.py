@@ -271,7 +271,17 @@ def reject_drive(drive_id):
     flash(f"{drive.job_title} job posting from {drive.company.company_name} has been rejected!", 'danger')
     return redirect('/admin/dashboard')
 
-
+@app.route("/admin/drive_details/<int:drive_id>")
+@login_required
+@no_cache
+def admin_drive_details(drive_id):
+    if current_user.role != 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+        
+    drive = Job.query.get_or_404(drive_id)
+    
+    return render_template("admin_drive_details.html", drive=drive, active_page='admin_dash')
 
 @app.route("/admin/students")
 @login_required
@@ -437,8 +447,12 @@ def comp_dash():
     # alerting thm if the admin hasn't approved their account yet
     # if company.status != 'APPROVED':
     #     flash("Your account is currently pending admin approval. You can prepare drives, but they won't be visible to students yet.", "warning")
-
-    active_drives = Job.query.filter_by(company_id=company.id, status='APPROVED').count()
+    current_time = datetime.now()
+    active_drives = Job.query.filter(
+    Job.company_id == company.id, 
+    Job.status == 'APPROVED',
+    Job.last_date >= current_time
+    ).count()
     # joining Job to Application so tht we only count applications for THIS company's jobs
     total_applicants = Application.query.join(Job).filter(Job.company_id == company.id).count()
 
@@ -456,8 +470,36 @@ def comp_dash():
                            shortlisted_count = shortlisted_count,
                            latest_drives = latest_drives,
                            latest_applicants = latest_applicants,
+                           now = current_time,
                            active_page = "dashboard")
 
+@app.route("/company/edit_profile", methods=['GET', 'POST'])
+@login_required
+def company_profile():
+    if current_user.role != "company":
+        return redirect("/homepage")
+        
+    company = current_user.company_profile
+    
+    if request.method == 'POST':
+        company.company_name = request.form.get('company_name')
+        company.website = request.form.get('website')
+        
+        # use .get() so if the column doesn't exist yet, it just returns None without crashing
+        company.industry = request.form.get('industry')
+        company.location = request.form.get('location')
+        company.description = request.form.get('description')
+        company.hr_contact = request.form.get('hr_contact')
+        # company.hr_name = request.form.get('hr_name')
+        
+        # Save to database
+        db.session.commit()
+        flash("Company profile updated successfully!", "success")
+        return redirect("/company/edit_profile")
+
+    return render_template("company_edit_profile.html", 
+                           company=company
+                           )
 
 @app.route("/company/create_drives", methods=["GET", "POST"])
 def create_drives():
@@ -475,7 +517,7 @@ def create_drives():
         deadline_str = request.form.get('last_date')
 
         if deadline_str:
-            deadline_date = datetime.strptime(deadline_str, '%Y-%m-%d')
+            deadline_date = datetime.strptime(deadline_str + " 23:59:59", '%Y-%m-%d %H:%M:%S')
 
         new_job = Job(
             company_id=current_user.company_profile.id,
@@ -487,7 +529,7 @@ def create_drives():
             description=description,
             criteria=criteria,
             last_date=deadline_date,
-            status='PENDING' # Always pending until Admin approves!
+            status='PENDING'
         )
 
         db.session.add(new_job)
@@ -513,7 +555,7 @@ def comp_drives():
     if search_query:
         query = query.filter(Job.job_title.ilike(f'%{search_query}%'))
 
-    current_time = datetime.now(timezone.utc)
+    current_time = datetime.now()
 
     return render_template("company_drives.html",
                            drives=drives,
@@ -522,6 +564,104 @@ def comp_drives():
                            now=current_time,
                            active_page = "manage_drives")
 
+@app.route("/company/reopen_drive/<int:job_id>")
+@login_required
+def reopen_drive(job_id):
+    if current_user.role != "company":
+        return redirect("/homepage")
+        
+    job = Job.query.get_or_404(job_id)
+    
+    job.status = 'ACTIVE' # or should we hve approved?
+    db.session.commit()
+    
+    flash(f"Drive '{job.job_title}' is now actively accepting applications again.", "success")
+    return redirect("/company/drives")
+
+@app.route("/company/close_drive/<int:job_id>")
+@login_required
+def close_drive(job_id):
+    if current_user.role != "company":
+        return redirect("/homepage")
+        
+    job = Job.query.get_or_404(job_id)
+    
+    job.status = 'CLOSED'
+    db.session.commit()
+    
+    flash(f"Drive '{job.job_title}' has been manually closed.", "info")
+    return redirect("/company/drives")
+
 @app.route("/company/applicants")
+@login_required
 def comp_app():
-    return render_template("company_applicants.html")
+    if current_user.role != "company":
+        return redirect("/homepage")
+    company = current_user.company_profile
+
+    search_query = request.args.get('search', '')
+    drive_id = request.args.get('job_id', '')
+    status = request.args.get('status', '')
+    query = Application.query.join(Job).join(Student).join(User).filter(
+    Job.company_id == company.id
+)
+    if drive_id:
+        query = query.filter(Job.id == drive_id)
+
+    if status:
+        query = query.filter(Application.status == status)
+
+    if search_query:
+        query = query.filter(
+            db.or_(
+                Student.full_name.ilike(f"%{search_query}%"),
+                Student.branch.ilike(f"%{search_query}%"),
+                User.email.ilike(f"%{search_query}%"),
+                db.cast(Student.cgpa, db.String).ilike(f"%{search_query}%") # cast CGPA to a string, so it can be searched like txt without datatype err
+            )
+        )
+    applicants = query.order_by(Application.date_applied.desc()).all()
+    comp_drives = Job.query.filter_by(company_id=company.id).all() 
+
+    return render_template("company_applicants.html",
+                           applicants=applicants,
+                           comp_drives = comp_drives,
+                           current_search=search_query,
+                           current_job=drive_id,
+                           current_status=status,
+                           active_page='applicants')
+
+@app.route("/company/student_profile/<int:student_id>")
+@login_required
+def view_student(student_id):
+    if current_user.role != "company":
+        return redirect("/homepage")
+    
+    student = Student.query.get_or_404(student_id)
+
+    return render_template("student_details.html", student=student, active_page='applicants')
+
+# @app.route("/company/update_application/<int:app_id>/<new_status>")
+# @login_required
+# def update_application(app_id, new_status):
+#     if current_user.role != "company":
+#         return redirect("/homepage")
+        
+#     application = Application.query.get_or_404(app_id)
+    
+#     # Security: Ensure this application belongs to a job posted by this company!
+#     if application.job.company_id != current_user.company_profile.id:
+#         flash("Unauthorized", "danger")
+#         return redirect("/company/applicants")
+        
+#     valid_statuses = ['SHORTLISTED', 'INTERVIEW', 'OFFERED', 'REJECTED']
+#     if new_status in valid_statuses:
+#         application.status = new_status
+#         db.session.commit()
+#         flash(f"Candidate status updated to {new_status}", "success")
+        
+#     # request.referrer sends them back to the exact page they clicked the button from!
+#     return redirect(request.referrer or "/company/applicants")
+
+
+
