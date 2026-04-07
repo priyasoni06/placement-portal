@@ -223,6 +223,15 @@ def admin_companies():
                         #   current_location=location,
                            active_page = 'manage_companies')
 
+@app.route("/admin/company_details/<int:company_id>")
+@login_required
+def admin_view_company(company_id):
+    if current_user.role != 'admin':
+        return redirect("/homepage")
+        
+    company = Company.query.get_or_404(company_id)
+    return render_template("as_company_details.html", company=company)
+
 @app.route("/approve/company/<int:company_id>")
 @login_required
 def approve_comp(company_id):
@@ -233,7 +242,7 @@ def approve_comp(company_id):
     company.status = 'APPROVED'
     db.session.commit()
     flash(f"{company.company_name} has been approved!", 'success')
-    return redirect(f"/admin/dashboard")
+    return redirect(f"/admin/companies")
 
 @app.route("/reject/company/<int:company_id>")
 @login_required
@@ -245,7 +254,22 @@ def reject_comp(company_id):
     company.status = 'REJECTED'
     db.session.commit()
     flash(f"{company.company_name} has been rejected!", 'danger')
-    return redirect(f"/admin/dashboard")
+    return redirect(f"/admin/companies")
+
+@app.route("/admin/blacklist_company/<int:company_id>")
+@login_required
+def blacklist_company(company_id):
+    if current_user.role != 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+        
+    company = Company.query.get_or_404(company_id)
+    
+    company.status = 'BLACKLISTED'
+    db.session.commit()
+    
+    flash(f"{company.company_name} has been officially blacklisted.", "danger")
+    return redirect("/admin/companies")
 
 @app.route("/approve/drive/<int:drive_id>")
 @login_required
@@ -281,7 +305,7 @@ def admin_drive_details(drive_id):
         
     drive = Job.query.get_or_404(drive_id)
     
-    return render_template("admin_drive_details.html", drive=drive, active_page='admin_dash')
+    return render_template("admin_drive_dash.html", drive=drive, active_page='admin_dash')
 
 @app.route("/admin/students")
 @login_required
@@ -323,12 +347,104 @@ def admin_studnets():
                             active_page = 'manage_students'
                             )
 
+@app.route("/admin/student_profile/<int:student_id>")
+@login_required
+def admin_view_student(student_id):
+    if current_user.role != "admin":
+        return redirect("/homepage")
+        
+    student = Student.query.get_or_404(student_id)
+    
+    return render_template("student_details.html", 
+                           student=student)
+
+@app.route("/admin/blacklist_student/<int:student_id>")
+@login_required
+def blacklist_student(student_id):
+    if current_user.role != 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+        
+    student = Student.query.get_or_404(student_id)
+    
+    student.status = 'BLACKLISTED'
+    db.session.commit()
+    
+    flash(f"{student.full_name} has been blacklisted.", "danger")
+    return redirect("/admin/students")
+
+@app.route("/admin/reactivate_student/<int:student_id>")
+@login_required
+def reactivate_student(student_id):
+    if current_user.role != 'admin':
+        flash("Access Denied", "danger")
+        return redirect("/homepage")
+        
+    student = Student.query.get_or_404(student_id)
+    
+    student.status = 'ACTIVE'
+    db.session.commit()
+    
+    flash(f"{student.full_name} has been Reactivated.", "success")
+    return redirect("/admin/students")
 
 @app.route("/admin/manage_drives")
 @login_required
 @no_cache
 def manage_drives():
-    return render_template("admin_drives.html", active_page = 'manage_drives')
+    if current_user.role != 'admin':
+        return redirect("/homepage")
+        
+    search_query = request.args.get('q', '')
+    status_filter = request.args.get('status', '')
+    
+    # We only want to show APPROVED or CLOSED drives here (Pending ones are on the dashboard)
+    query = Job.query.filter(Job.status.in_(['APPROVED', 'CLOSED']))
+    
+    if status_filter:
+        query = query.filter(Job.status == status_filter)
+        
+    if search_query:
+        query = query.join(Company).filter(
+            db.or_(
+                Job.job_title.ilike(f'%{search_query}%'),
+                Company.company_name.ilike(f'%{search_query}%')
+            )
+        )
+        
+    drives = query.order_by(Job.created_at.desc()).all()
+    current_time = datetime.now() # Using local naive time to avoid crashes
+    
+    return render_template("admin_manage_drives.html", 
+                           drives=drives, 
+                           now=current_time, 
+                           current_status=status_filter,
+                           current_search=search_query,
+                           active_page='manage_drives')
+
+@app.route("/admin/drive_analytics/<int:drive_id>")
+@login_required
+def drive_analytics(drive_id):
+    if current_user.role != 'admin':
+        return redirect("/homepage")
+        
+    drive = Job.query.get_or_404(drive_id)
+    # Fetch all applications for this specific drive
+    applications = Application.query.filter_by(job_id=drive_id).order_by(Application.date_applied.desc()).all()
+    
+    return render_template("admin_drive_analytics.html", drive=drive, applications=applications)
+
+@app.route("/admin/suspend_drive/<int:drive_id>")
+@login_required
+def suspend_drive(drive_id):
+    if current_user.role != 'admin':
+        return redirect("/homepage")
+       
+    drive = Job.query.get_or_404(drive_id)
+    drive.status = 'SUSPENDED' 
+    db.session.commit()
+    flash(f"Drive '{drive.job_title}' has been suspended.", "warning")
+    return redirect("/admin/manage_drives")
 
 ## <-----------------------------Student dash------------------------------------------------------------------>
 
@@ -369,35 +485,137 @@ def student_dash():
 @app.route("/student/drives")
 @login_required
 def drives():
-    student = current_user.student_profile
+    if current_user.role != "student":
+        return redirect("/homepage")
 
+    student = current_user.student_profile
+    
     search_query = request.args.get('search', '')
     status_filter = request.args.get('status', 'ALL')
 
-    query = Job.query.join(Job.company)
+    query = Job.query.join(Company)
+
+    current_time = datetime.now()
 
     if status_filter == 'ACTIVE':
-        query = query.filter(Job.status == "APPROVED")
+        query = query.filter(Job.status == "APPROVED", Job.last_date >= current_time)
     elif status_filter == "ENDED":
-        query = query.filter(Job.status == 'ENDED')
+        # Ended means it was manually closed, OR the deadline passed
+        query = query.filter(
+                db.and_(Job.status == 'APPROVED', Job.last_date < current_time)
+        )
+    else:
+        query = query.filter(Job.status.in_(['APPROVED', 'CLOSED', 'SUSPENDED']))
 
     if search_query:
         query = query.filter(
             db.or_(
                 Job.job_title.ilike(f'%{search_query}%'),
-                Job.company.has(company_name=search_query)
+                Company.company_name.ilike(f'%{search_query}%')
             )
         )
+        
     filtered_jobs = query.order_by(Job.created_at.desc()).all()
+    applied_job_ids = [app.job_id for app in Application.query.filter_by(student_id=student.id).all()]
+    
     return render_template('student_drives.html',
-                           jobs = filtered_jobs,
-                           current_search = search_query,
-                           current_status = status_filter,
+                           student = student,
+                           jobs=filtered_jobs,
+                           applied_job_ids=applied_job_ids,
+                           current_search=search_query,
+                           current_status=status_filter,
+                           now=current_time, 
                            active_page='drives')
 
+# --- STUDENT VIEW DRIVE DETAILS ---
+@app.route("/student/drive_details/<int:job_id>")
+@login_required
+def student_drive_details(job_id):
+    if current_user.role != "student":
+        return redirect("/homepage")
+
+    drive = Job.query.get_or_404(job_id)
+    student = current_user.student_profile
+
+    # Check if the student has ALREADY applied to this job
+    existing_application = Application.query.filter_by(job_id=drive.id, student_id=student.id).first()
+
+    return render_template("student_drive_details.html", 
+                           drive=drive, 
+                           application=existing_application,
+                           now=datetime.now(),
+                           active_page='drives')
+
+@app.route("/student/apply/<int:job_id>", methods=["POST"])
+@login_required
+def apply_drive(job_id):
+    if current_user.role != "student":
+        return redirect("/homepage")
+        
+    drive = Job.query.get_or_404(job_id)
+    student = current_user.student_profile
+    
+    current_time = datetime.now()
+    #backend validation 
+    if drive.status != 'APPROVED' or drive.last_date < current_time:
+        flash("This drive is no longer accepting applications.", "danger")
+        return redirect(f"/student/drive_details/{job_id}")
+        
+    #  Did they already apply?
+    existing_application = Application.query.filter_by(job_id=drive.id, student_id=student.id).first()
+    if existing_application:
+        flash("You have already applied for this position.", "warning")
+        return redirect(f"/student/drive_details/{job_id}")
+        
+    new_app = Application(job_id=drive.id, student_id=student.id)
+    db.session.add(new_app)
+    db.session.commit()
+    
+    flash(f"Successfully applied to {drive.job_title} at {drive.company.company_name}!", "success")
+    return redirect(f"/student/drive_details/{job_id}")
+
 @app.route("/student/applications")
+@login_required
 def student_applications():
-    return render_template("student_application.html", active_page='applications')
+    if current_user.role != "student":
+        return redirect("/homepage")
+
+    student = current_user.student_profile
+    search_query = request.args.get('search', '')
+    status_filter = request.args.get('status', '')
+
+    query = Application.query.join(Job).join(Company).filter(Application.student_id == student.id)
+
+    if status_filter:
+        query = query.filter(Application.status == status_filter)
+
+    if search_query:
+        query = query.filter(
+            db.or_(
+                Job.job_title.ilike(f'%{search_query}%'),
+                Company.company_name.ilike(f'%{search_query}%')
+            )
+        )
+
+    applications = query.order_by(Application.date_applied.desc()).all()
+
+    total_applied = Application.query.filter_by(student_id=student.id).count()
+    count_shortlisted = Application.query.filter_by(student_id=student.id, status='SHORTLISTED').count()
+    count_interview = Application.query.filter_by(student_id=student.id, status='INTERVIEW').count()
+    count_offers = Application.query.filter_by(student_id=student.id, status='OFFERED').count()
+    count_rejected = Application.query.filter_by(student_id=student.id, status='REJECTED').count()
+
+    return render_template("student_application.html",
+                           applications=applications,
+                           current_search=search_query,
+                           current_status=status_filter,
+                           total_applied=total_applied,
+                           count_shortlisted=count_shortlisted,
+                           count_interview=count_interview,
+                           count_offers=count_offers,
+                           count_rejected=count_rejected,
+                           active_page='applications')
+
 
 @app.route("/student/edit_profile", methods=["GET", "POST"])
 @login_required
@@ -572,7 +790,7 @@ def reopen_drive(job_id):
         
     job = Job.query.get_or_404(job_id)
     
-    job.status = 'ACTIVE' # or should we hve approved?
+    job.status = 'APPROVED' 
     db.session.commit()
     
     flash(f"Drive '{job.job_title}' is now actively accepting applications again.", "success")
