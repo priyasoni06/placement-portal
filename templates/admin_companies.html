@@ -65,26 +65,6 @@
                                 </div>
                             </div>
 
-                            <!-- <div class="d-flex align-items-center">
-                                <div class="rounded bg-light p-2 me-2">
-                                    <i class="bi bi-building"></i>
-                                </div>
-                                
-                                <div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold text-dark">{{ company.company_name }}</span>
-                                        
-                                        {% if company.website %}
-                                        <a href="{{ company.website }}" target="_blank" class="text-muted text-decoration-none" title="Visit Website">
-                                            <i class="bi bi-box-arrow-up-right" style="font-size: 0.85rem;"></i>
-                                        </a>
-                                        {% endif %}
-                                    </div>
-                                    
-                                    <div class="small text-muted">{{ company.user.email }}</div>
-                                </div>
-                            </div> -->
-
                         </td>
                         <td>{{ company.user.email}}</td>
                         <td>
@@ -100,7 +80,7 @@
                             {% elif company.status == 'REJECTED' %}
                                 <span class="badge bg-danger bg-opacity-10 text-danger border border-warning border-opacity-10 rounded-pill px-3">Rejected</span>
                             {% else %}
-                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 rounded-pill px-3">Blocked</span>
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 rounded-pill px-3">Blacklisted</span>
                             {% endif %}
                         </td>
 
@@ -118,12 +98,12 @@
                         </td>
                         <td class="text-end pe-4">
                             <div class="btn-group">
-                                <a href="#" class="btn btn-sm btn-light text-secondary" title="View Profile">
+                                <a href="/admin/company_details/{{ company.id }}" class="btn btn-sm btn-light text-secondary" title="View Profile">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 
                                 {% if company.status == 'APPROVED' %}
-                                    <a href="#" class="btn btn-sm btn-light btn-outline-danger  ms-1" title="Blacklist Company">
+                                    <a href="/admin/blacklist_company/{{ company.id }}" onclick="return confirm('Are you sure you want to restore this company to Approved status?');" class="btn btn-sm btn-light btn-outline-danger ms-1" title="Blacklist Company">
                                         <i class="bi bi-slash-circle"></i>
                                     </a>
                                 {% endif %}

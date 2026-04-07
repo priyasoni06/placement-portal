@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+<body>
+
+   <div class="container-fluid py-4 py-lg-3 bg-light" style="min-height: 100vh;">
+    
+        <div class="mx-auto" style="max-width: 900px;">
+
+            <div class="mb-4 d-flex justify-content-between align-items-center">
+                <a href="/admin/companies" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+            </div>
+                
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                
+                <div class="card-body p-4 p-md-4">
+                    
+                    <div class="d-flex align-items-center gap-4 mb-4 pb-4 px-3 border-bottom">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center fw-bold display-5 shadow-sm flex-shrink-0" style="width: 90px; height: 90px;">
+                            {{ company.company_name[0] | upper }}
+                        </div>
+                        <div class="flex-grow-1 d-flex justify-content-between align-items-start flex-wrap gap-3">
+                            <div>
+                                <h2 class="fw-bold text-dark mb-2">{{ company.company_name }}</h2>
+                                
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <a href="mailto:{{ company.user.email }}" class="text-decoration-none text-secondary hover-primary d-flex align-items-center gap-1">
+                                        <i class="bi bi-envelope-fill text-muted"></i> {{ company.user.email }}
+                                    </a>
+                                    
+                                    {% if company.website %}
+                                        <a href="{{ company.website if company.website.startswith('http') else 'https://' + company.website }}" target="_blank" class="text-decoration-none text-secondary hover-primary d-flex align-items-center gap-1">
+                                            <i class="bi bi-globe text-muted"></i> {{ company.website }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% if current_user.role == 'admin' %}
+                                {% if company.status == 'APPROVED' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2 border border-success border-opacity-25 mt-1">Approved Account</span>
+                                {% elif company.status == 'PENDING' %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2 border border-warning border-opacity-25 mt-1">Pending Approval</span>
+                                {% elif company.status == 'REJECTED' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2 border border-danger border-opacity-25 mt-1">Rejected</span>
+                                {% elif company.status == 'BLACKLISTED' %}
+                                    <span class="badge bg-dark text-white rounded-pill px-3 py-2 border border-dark mt-1">
+                                        <i class="bi bi-slash-circle me-1"></i> Blacklisted
+                                    </span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4 px-3">
+                        <div class="col-sm-6 col-md-3">
+                            <div class="text-muted small fw-bold mb-1">INDUSTRY</div>
+                            <div class="text-dark fw-medium">{{ company.industry or 'N/A' }}</div>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <div class="text-muted small fw-bold mb-1">LOCATION</div>
+                            <div class="text-dark fw-medium">{{ company.location or 'N/A' }}</div>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <div class="text-muted small fw-bold mb-1">HR NAME</div>
+                            <div class="text-dark fw-medium">{{ company.hr_name or 'HR Dept' }}</div>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <div class="text-muted small fw-bold mb-1">HR CONTACT</div>
+                            <div class="text-dark fw-medium">{{ company.hr_contact or 'N/A' }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 px-3">
+                        <h6 class="fw-bold text-dark mb-3">About the Company</h6>
+                        <div class="bg-light px-3 py-2 rounded-3 text-dark" style="white-space: pre-wrap; font-size: 0.95rem;">{% if company.about_company %}{{ company.about_company }}{% else %}<span class="text-muted fst-italic">No description provided.</span>{% endif %}</div>
+                    </div>
+
+                    <div class="px-3 pt-4 border-top">
+                        <h6 class="fw-bold text-dark mb-4"><i class="bi bi-briefcase-fill text-primary me-2"></i> Job Postings by {{ company.company_name }}</h6>
+                        
+                        <div class="row g-3">
+                            {% for job in company.jobs %}
+                                <div class="col-md-6">
+                                    <div class="border rounded-4 p-3 bg-white shadow-sm hover-shadow d-flex flex-column h-100">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="fw-bold text-dark mb-0">{{ job.job_title }}</h6>
+                                            {% if job.status == 'APPROVED' %}
+                                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2">Live</span>
+                                            {% elif job.status == 'PENDING' %}
+                                                <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-2">Pending</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-2">{{ job.status | title }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="small text-muted mb-3 flex-grow-1">
+                                            <i class="bi bi-geo-alt me-1"></i>{{ job.location }} | <i class="bi bi-cash me-1"></i>{{ job.salary }}
+                                        </div>
+                                        
+                                        {% if current_user.role == 'admin' %}
+                                            <a href="/admin/drive_details/{{ job.id }}" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-bold">View Details</a>
+                                        {% elif current_user.role == 'student' %}
+                                            <a href="/student/drive_details/{{ job.id }}" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold">Apply Now</a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <div class="col-12 text-center text-muted py-4 bg-light rounded-4">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2 opacity-50"></i>
+                                    This company hasn't posted any drives yet.
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div> 
+                {% if current_user.role == 'admin' %}
+                    <div class="card-footer bg-white border-top py-4 px-4 px-md-5 d-flex justify-content-end gap-3 rounded-bottom-4">
+                        {% if company.status == 'PENDING' %}
+                            <a href="/reject/company/{{ company.id }}" class="btn btn-outline-danger rounded-pill px-4 fw-bold">
+                                <i class="bi bi-x-lg me-2"></i> Reject Request
+                            </a>
+                            <a href="/approve/company/{{ company.id }}" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm">
+                                <i class="bi bi-check-lg me-2"></i> Approve Company
+                            </a>
+                        {% elif company.status == 'APPROVED' %}
+                            <a href="/admin/blacklist_company/{{ company.id }}" onclick="return confirm('CRITICAL WARNING: Are you sure you want to blacklist this company? This will instantly revoke their privileges.');" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2">
+                                <i class="bi bi-slash-circle"></i> Blacklist Company
+                            </a>
+                        {% elif company.status == 'REJECTED' %}
+                            <a href="/approve/company/{{ company.id }}" onclick="return confirm('Are you sure you want to restore this company to Approved status?');" class="btn btn-outline-success rounded-pill px-4 fw-bold d-flex align-items-center gap-2">
+                                <i class="bi bi-arrow-counterclockwise"></i> Restore Account
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                
+            </div> 
+        </div>
+    </div>
+</body>
+</html>

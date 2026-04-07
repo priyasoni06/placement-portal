@@ -1,0 +1,134 @@
+{% extends "admin_base.html"%}
+{% block admin_content %}
+
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h3 fw-bold text-dark mb-0">Monitor Drives</h2>
+            <p class="text-muted small mb-0">Oversee active recruitment events across all companies</p>
+        </div>
+        
+        <button class="btn btn-outline-dark btn-sm shadow-sm">
+            <i class="bi bi-download me-2"></i>Export Report
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2">
+            <form class="d-flex gap-2" method="GET" action="/admin/manage_drives">
+                <select class="form-select border-0 bg-light" style="max-width: 150px;" name="status">
+                    <option value="">All Status</option>
+                    <option value="APPROVED">Live</option>
+                    <option value="COMPLETED">Ended</option>
+                </select>
+                
+                <input type="text" class="form-control border-0 bg-light" 
+                    placeholder="Filter by Company Name (e.g. Google)..." name="q">
+                
+                <button class="btn btn-dark" type="submit"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 shadow-sm border-0 mb-4" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+        {% for drive in drives %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm hover-shadow {% if drive.status == 'CLOSED' %}opacity-75{% endif %}">
+                <div class="card-body">
+                    
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded bg-primary bg-opacity-10 text-primary fw-bold p-2 px-3 border border-primary border-opacity-25 me-3 fs-5">
+                            {{ drive.company.company_name[0] | upper }}
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0 text-dark">{{ drive.company.company_name }}</h5>
+                            <div class="small text-muted">{{ drive.location }}</div>
+                        </div>
+                        <div class="ms-auto">
+                            {% if drive.status == 'APPROVED' and drive.last_date >= now %}
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1">Live</span>
+                            {% elif drive.status == 'APPROVED' and drive.last_date < now %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">Ended</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">{{ drive.status | title }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <h5 class="fw-bold mb-1">{{ drive.job_title }}</h5>
+                    <div class="d-flex gap-2 mb-3">
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-cash me-1"></i> {{ drive.salary }}</span>
+                        <span class="badge bg-light text-dark border fw-normal px-2 py-1"><i class="bi bi-briefcase me-1"></i> {{ drive.job_type }}</span>
+                    </div>
+
+                    <div class="bg-light rounded p-3 mb-3 border border-light">
+                        <div class="row text-center">
+                            <div class="col-6 border-end">
+                                <div class="small text-muted mb-1">Total Applied</div>
+                                <div class="h5 fw-bold text-primary mb-0">{{ drive.applications | length }}</div> 
+                            </div>
+                            <div class="col-6">
+                                <div class="small text-muted mb-1">Days Left</div>
+                                <div class="h5 fw-bold text-dark mb-0">
+                                    {% if drive.last_date %}
+                                        {% set days = (drive.last_date.date() - now.date()).days %}
+                                        {% if days < 0 %}
+                                            <span class="text-secondary fs-6">Ended</span>
+                                        {% elif days == 0 %}
+                                            <span class="text-warning fs-6">Ends Today</span>
+                                        {% else %}
+                                            {{ days }}
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="fs-6">N/A</span>
+                                    {% endif %}
+                                </div> 
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="/admin/drive_analytics/{{ drive.id }}" class="btn btn-outline-dark btn-sm rounded-pill fw-bold">
+                            <i class="bi bi-bar-chart-fill me-1"></i> View Analytics
+                        </a>
+                    </div>
+
+                </div>
+                
+                <div class="card-footer bg-white border-top-0 d-flex justify-content-between align-items-center text-muted small py-3">
+                    <span>
+                        <i class="bi bi-calendar-event me-1"></i> 
+                        {% if drive.last_date %}
+                            {{ drive.last_date.strftime('%b %d, %Y') }}
+                        {% endif %}
+                    </span>
+                    
+                    {% if drive.status == 'APPROVED' %}
+                    <a href="/admin/suspend_drive/{{ drive.id }}" onclick="return confirm('Are you sure you want to suspend this drive?');" class="text-danger text-decoration-none fw-bold" title="Emergency Stop">
+                        <i class="bi bi-stop-circle-fill me-1"></i> Suspend
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 mt-5">
+            <i class="bi bi-inbox fs-1 text-muted opacity-50 mb-3 d-block"></i>
+            <h5 class="text-dark fw-bold">No drives found.</h5>
+            <p class="text-muted">There are no approved or closed drives matching your criteria.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+{% endblock %}
