@@ -4,6 +4,7 @@ from .models import *
 # ---------Security----------------------
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.utils import secure_filename 
+from werkzeug.security import generate_password_hash, check_password_hash
 from application.functions import *
 
 import os # for resume files saving
@@ -23,45 +24,56 @@ def login():
         pwd= request.form.get("pwd")
         this_user= User.query.filter_by(email= email).first()
         if this_user:
-            if this_user.password == pwd:
+            # if this_user.password == pwd:
+            if check_password_hash(this_user.password, pwd): # HAshing
                 #------ Start SESSION -----
                 login_user(this_user) # Here is a cookie (Key Card) for browser"
                 if this_user.role == "admin":
-                    return redirect("/admin/dashboard")
+                    return redirect(url_for("admin_dash"))
                 if this_user.role == "student":
-                    return redirect(url_for("student_dash"))
+                    if this_user.student_profile.status == 'BLACKLISTED':
+                        logout_user() # Kick them out
+                        flash("Your account has been Blacklisted. Please contact Admin.", "danger")
+                        return redirect(url_for("login"))
+                    return redirect(url_for("stud_dash"))
                 if this_user.role == "company":
                     if this_user.company_profile.status=="PENDING":
                         flash("Awaiting admin approval", "warning")
-                        return render_template("company_wait.html")## change it back to /login
+                        return render_template(url_for("login"))
                     if this_user.company_profile.status=="REJECTED":
-                        flash("your request has been rejected by the admin", "danger")
-                        return redirect("/homepage")
-                    return redirect("/company/dashboard")
+                        flash("your request has been Rejected. Please contact the admin.", "danger")
+                        return redirect(url_for("homepage"))
+                    if this_user.company_profile.status=="BLACKLISTED":
+                        flash("your request has been Blacklisted. Please contact the admin.", "danger")
+                        return redirect(url_for("homepage"))
+                    return redirect(url_for("comp_dash"))
                 else:
                     flash("Invalid login", "danger")
-                    return redirect("/homepage")
+                    return redirect(url_for("homepage"))
             else:
                 flash("Invalid password", "danger")
-                return redirect("/login")
+                return redirect(url_for("login"))
         else:
             flash("Account not found!, Please register account first", "danger")
-            return redirect("/homepage")
+            return redirect(url_for("homepage"))
     return render_template("login.html")
 
 # DO MUST NAME AND ALL ENTRIES TO FILL (EXCEPT RESUME)
 @app.route("/register_student", methods= ["GET", "POST"])
 def stud_register():
     if request.method== "POST":
-        flash("Use student mail for registeration")
+        # flash("Use student mail for registeration")
+        roll_no = request.form.get("roll_no")
         username= request.form["username"]
         email= request.form["email"]
         pwd= request.form.get("pwd")
         branch= request.form["branch"]
         cgpa= request.form["cgpa"]
         sem= request.form["sem"]
+        # Restrict the phone no. to 10
         phone= request.form["phone"]
         resume= request.files.get("resume")
+
 
         if not email or not pwd:
             flash("Email and Password are required!", "error")
@@ -78,9 +90,10 @@ def stud_register():
                 resume.save(upload_path)
             else:
                 upload_path = None
-            
-            new_user= User(email=email, password=pwd, role="student")
-            new_student= Student(full_name=username, branch=branch, cgpa=cgpa, Semester=sem, Phone=phone, resume=upload_path, user= new_user)
+            hashed_pwd = generate_password_hash(pwd)
+
+            new_user= User(email=email, password=hashed_pwd, role="student")
+            new_student= Student(full_name=username, branch=branch, cgpa=cgpa, Semester=sem, Phone=phone, resume=upload_path, user= new_user, roll_no=roll_no)
             db.session.add(new_student)
             db.session.commit()
             flash("This account has been created, successfully!", "success")
@@ -88,12 +101,15 @@ def stud_register():
     return render_template("register_student.html")
 
 @app.route("/register_company", methods= ["GET", "POST"])
-def company_register():
+def comp_register():
     if request.method== "POST":
         company_name = request.form["company_name"]
         email= request.form["email"]
         pwd= request.form.get("pwd")
         url= request.form["url"]
+        hr_name = request.form["hr_name"]
+        location = request.form.get("location")
+        industry = request.form.get("industry")
         contact= request.form["contact"]
         info= request.form["info"]
         this_user= User.query.filter_by(email=email).first()
@@ -105,12 +121,13 @@ def company_register():
            flash("Company already registered. Contact Admin.", "warning")
            return redirect("/register_company")
         else:
-            new_user= User(email=email, password=pwd, role='company') # to use pwd_hash= generate_passwprd_hash(pwd)
-            new_company= Company(company_name=company_name, website=url, hr_contact=contact, about_company= info, user= new_user)
+            hashed_pwd = generate_password_hash(pwd)
+            new_user= User(email=email, password=hashed_pwd, role='company') # to use pwd_hash= generate_passwprd_hash(pwd)
+            new_company= Company(company_name=company_name, website=url, hr_contact=contact, location=location, industry=industry, about_company= info, user= new_user, hr_name = hr_name)
             db.session.add(new_company)
             db.session.commit()
             flash("Registration successful! Please wait for Admin approval.", "success")
-            return render_template("company_wait.html")# or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
+            return redirect(url_for("homepage"))# or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
     return render_template("register_company.html")
 
 @app.route("/logout")
@@ -147,6 +164,7 @@ def admin_dash():
     pending_comp = Company.query.filter_by(status='PENDING').count()
     pending_jobs = Job.query.filter_by(status='PENDING').count()
 
+
     # ---------------------Table Data-----------------------------
     comp_req= Company.query.filter_by(status="PENDING").all()
     job_req= Job.query.filter_by(status="PENDING").all()
@@ -169,6 +187,8 @@ def admin_dash():
         job_req=job_req,
         active_page = 'admin_dash'
     )
+
+
 
 @app.route("/admin/companies")
 @login_required
@@ -271,6 +291,20 @@ def blacklist_company(company_id):
     flash(f"{company.company_name} has been officially blacklisted.", "danger")
     return redirect("/admin/companies")
 
+# @app.route("/admin/reactivate_company/<int:company_id>")
+# @login_required
+# def reactivate_company(company_id):
+#     if current_user.role != 'admin':
+#         flash("Access Denied", "danger")
+#         return redirect("/homepage")
+        
+#     company = Company.query.get_or_404(company_id)
+#     company.status = 'APPROVED'
+#     db.session.commit()
+    
+#     flash(f"{company.company_name} has been reactivated and can log in.", "success")
+#     return redirect("/admin/companies")
+
 @app.route("/approve/drive/<int:drive_id>")
 @login_required
 def approve_drive(drive_id):
@@ -310,7 +344,7 @@ def admin_drive_details(drive_id):
 @app.route("/admin/students")
 @login_required
 @no_cache
-def admin_studnets():
+def admin_students():
     # Security Check
     if current_user.role!= 'admin':
         flash("Access Denied", "danger")
@@ -399,7 +433,7 @@ def manage_drives():
     status_filter = request.args.get('status', '')
     
     # We only want to show APPROVED or CLOSED drives here (Pending ones are on the dashboard)
-    query = Job.query.filter(Job.status.in_(['APPROVED', 'CLOSED']))
+    query = Job.query.filter(Job.status.in_(['APPROVED', 'CLOSED', 'SUSPENDED']))
     
     if status_filter:
         query = query.filter(Job.status == status_filter)
@@ -446,11 +480,40 @@ def suspend_drive(drive_id):
     flash(f"Drive '{drive.job_title}' has been suspended.", "warning")
     return redirect("/admin/manage_drives")
 
+@app.route("/admin/resume_drive/<int:drive_id>")
+@login_required
+@role_required('admin')
+def resume_drive(drive_id):
+       
+    drive = Job.query.get_or_404(drive_id)
+    drive.status = 'APPROVED' 
+    db.session.commit()
+    flash(f"Drive '{drive.job_title}' has been resumed and is active.", "success")
+    return redirect("/admin/manage_drives")
+
+@app.route("/admin/summaries")
+@login_required
+def admin_summaries():
+    if current_user.role != 'admin':
+        return redirect("/homepage")
+
+    # --- DATA FOR CHART ---
+    total_postings = Job.query.count()
+    total_applications = Application.query.count()
+    total_placements = Application.query.filter_by(status='OFFERED').count()
+
+    return render_template(
+        "admin_summaries.html",
+        total_postings=total_postings,
+        total_applications=total_applications,
+        total_placements=total_placements,
+        active_page='admin_summaries'
+    )
 ## <-----------------------------Student dash------------------------------------------------------------------>
 
 @app.route("/student/dashboard")
 @login_required
-def student_dash():
+def stud_dash():
     if current_user.role!= "student":
         flash("Access Denied", "danger")
         return redirect("/homepage")
@@ -530,7 +593,7 @@ def drives():
 # --- STUDENT VIEW DRIVE DETAILS ---
 @app.route("/student/drive_details/<int:job_id>")
 @login_required
-def student_drive_details(job_id):
+def stud_drive_details(job_id):
     if current_user.role != "student":
         return redirect("/homepage")
 
@@ -576,7 +639,7 @@ def apply_drive(job_id):
 
 @app.route("/student/applications")
 @login_required
-def student_applications():
+def stud_applications():
     if current_user.role != "student":
         return redirect("/homepage")
 
@@ -614,42 +677,56 @@ def student_applications():
                            count_interview=count_interview,
                            count_offers=count_offers,
                            count_rejected=count_rejected,
+                           now=datetime.now(),
                            active_page='applications')
 
 
 @app.route("/student/edit_profile", methods=["GET", "POST"])
 @login_required
 def edit_profile():
-    student= current_user.student_profile
+    if current_user.role != "student":
+        return redirect("/homepage")
+        
+    student = current_user.student_profile
 
     if request.method == 'POST':
-        student.phone = request.form.get('phone')
-        student.cgpa = float(request.form.get('cgpa'))
-        student.Semester = request.form.get("sem")
-        resume = request.files.get("resume")
+        try:
+            # Match models.py exactly (Phone and Semester are capitalized in your model)
+            student.Phone = request.form.get('phone')
+            student.cgpa = float(request.form.get('cgpa'))
+            student.Semester = int(request.form.get("sem"))
+            
+            resume = request.files.get("resume")
 
-        #------- Resume Upload------------------------------------
-        if not resume.filename.lower().endswith('.pdf'):
-                flash("Error: Resumes must be uploaded as PDF files.", "danger")
-                return redirect("/student/edit-profile")
-        if resume and resume.filename != '':
-            filename= secure_filename(resume.filename)
-            upload_path = os.path.join("static/uploads/resume", filename)
-            resume.save(upload_path)
-            student.resume = upload_path
+            #------- Resume Upload Logic -------
+            if resume and resume.filename != '':
+                if not resume.filename.lower().endswith('.pdf'):
+                    flash("Error: Resumes must be uploaded as PDF files.", "danger")
+                    return redirect("/student/edit_profile")
+                    
+                # Add timestamp so files with the same name don't overwrite each other
+                timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+                filename = secure_filename(f"{timestamp}_{resume.filename}")
+                
+                os.makedirs("static/uploads/resume", exist_ok=True)
+                upload_path = os.path.join("static/uploads/resume", filename)
+                resume.save(upload_path)
+                
+                # Update the database column
+                student.resume = upload_path
 
-        #------- Profile_img-----------------------------------------
-        # profile_pic = request.files.get('profile_picture')
-        # if profile_pic and profile_pic.filename != '':
-        #     filename = secure_filename(profile_pic.filename)
-        #     upload_path = os.path.join("/static/uploads/profile_pic", filename)
-        #     profile_pic.save(upload_path)
-        #     student.profile_pic = upload_path
-        # db.session.commit()
-        # flash("Profile updated successfully!", "success")
-        # return redirect("/student/dashboard")
+            # UNCOMMENTED: Actually save the changes to the database!
+            db.session.commit()
+            flash("Profile updated successfully!", "success")
+            return redirect("/student/dashboard")
+            
+        except Exception as e:
+            db.session.rollback()
+            flash("An error occurred updating your profile. Please check your inputs.", "danger")
+            print(f"Profile Update Error: {e}")
+            return redirect("/student/edit_profile")
 
-    return render_template("student_profile.html", student=student)
+    return render_template("student_profile.html", student=student, active_page='dashboard')
 
 ##-----------------------------------Comapany-----------------------------------------
 @app.route("/company/dashboard")
@@ -693,7 +770,7 @@ def comp_dash():
 
 @app.route("/company/edit_profile", methods=['GET', 'POST'])
 @login_required
-def company_profile():
+def comp_profile():
     if current_user.role != "company":
         return redirect("/homepage")
         
@@ -706,7 +783,7 @@ def company_profile():
         # use .get() so if the column doesn't exist yet, it just returns None without crashing
         company.industry = request.form.get('industry')
         company.location = request.form.get('location')
-        company.description = request.form.get('description')
+        company.about_company = request.form.get('description')
         company.hr_contact = request.form.get('hr_contact')
         # company.hr_name = request.form.get('hr_name')
         
@@ -881,5 +958,20 @@ def view_student(student_id):
 #     # request.referrer sends them back to the exact page they clicked the button from!
 #     return redirect(request.referrer or "/company/applicants")
 
+@app.route("/company/history")
+@login_required
+def comp_history():
+    if current_user.role != "company":
+        return redirect("/homepage")
+        
+    company = current_user.company_profile
+    
+    # Only fetch students who got OFFERS from this company
+    successful_hires = Application.query.join(Job).filter(
+        Job.company_id == company.id,
+        Application.status == 'OFFERED'
+    ).order_by(Application.date_applied.desc()).all()
+
+    return render_template("company_history.html", hires=successful_hires, active_page='history')
 
 
