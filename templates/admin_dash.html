@@ -4,9 +4,9 @@
     <div class="d-flex justify-content-start align-items-center flex-wrap flex-md-nowrap pb-2 mb-2 border-bottom border-secondary"> 
     <h1 class="h2">Dashboard Overview</h1>
     </div>
-    <div class="container-text-center">
-        <div class="row align-items-start pb-2">
-            <div class="col-md-3">
+    <div class="container-fluid px-0">
+        <div class="row align-items-start pb-2 g-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="card border-0 border-4 border-start border-info shadow-sm h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -20,7 +20,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="card border-0 shadow-sm border-start border-4 border-warning h-100">
                         <div class="card-body">
                             <div class=" d-flex justify-content-between align-items-center mb-2">
@@ -41,7 +41,7 @@
                         </div>
                     </div>
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="card border-0 border-start border-success shadow-sm border-4 h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -62,7 +62,7 @@
                 </div>
             </div>
 
-            <div class="col-md-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="card border-0 shadow-sm border-start border-secondary border-4 h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -84,41 +84,43 @@
                 <h3 class="card-title"> Pending Company approvals</h3>
             </div>
             <div class="card-body">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                        <th scope="col">Company ID</th> <!--clickable(will try to add the url with it)-->
-                        <th scope="col">Company Name</th> <!--clickable(will try to add the url with it)-->
-                        <th scope="col">Email</th>
-                        <th scope="col">HR Contact</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="table-group-divider">
-                        {% for comp in comp_req %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
                             <tr>
-                            <th scope="row">{{comp.id}}</th>
-                            <td>{{comp.company_name}}</td>
-                            <td>{{comp.user.email}}</td>
-                            <td>{{comp.hr_contact}}</td>
-                            <td>{{comp.status}}</td>
-                            <td>
-                                <a href="{{ url_for('approve_comp', company_id=comp.id) }}" class="btn btn-sm btn-outline-success">Approve</a>
-                                <a href="{{ url_for('reject_comp', company_id=comp.id) }}" class="btn btn-sm btn-outline-danger">Reject</a>
-                                <!-- later Add view below it or on a separate “Activity” section to get the full details of the company-->
-                            </td>
+                            <th scope="col" class="text-nowrap">Company ID</th> <th scope="col" class="text-nowrap">Company Name</th> <th scope="col" class="text-nowrap">Email</th>
+                            <th scope="col" class="text-nowrap">HR Contact</th>
+                            <th scope="col" class="text-nowrap">Status</th>
+                            <th scope="col" class="text-nowrap">Actions</th>
                             </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="6" class="text-center py-2 text-muted">
-                                <i class="bi bi-building-slash display-2 d-block mb-3 me-5 opacity-25"></i>
-                                No companies found.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody class="table-group-divider">
+                            {% for comp in comp_req %}
+                                <tr>
+                                <th scope="row">{{comp.id}}</th>
+                                <td>{{comp.company_name}}</td>
+                                <td>{{comp.user.email}}</td>
+                                <td>{{comp.hr_contact}}</td>
+                                <td>{{comp.status}}</td>
+                                <td>
+                                    <div class="d-flex gap-1 flex-nowrap">
+                                        <a href="{{ url_for('approve_comp', company_id=comp.id) }}" class="btn btn-sm btn-outline-success text-nowrap">Approve</a>
+                                        <a href="{{ url_for('reject_comp', company_id=comp.id) }}" class="btn btn-sm btn-outline-danger text-nowrap">Reject</a>
+                                        <a href="/admin/company_details/{{ comp.id }}" class="btn btn-sm btn-outline-secondary shadow-sm text-nowrap">View Details</a>
+                                    </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-2 text-muted">
+                                    <i class="bi bi-building-slash display-2 d-block mb-3 me-5 opacity-25"></i>
+                                    No companies found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
         <div class="row mt-4"> 
@@ -128,40 +130,44 @@
                     <h3 class="card-title text-dark"> Pending job Postings</h3>
                 </div>
                 <div class="card-body">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th scope="col">Job Title</th>
-                                <th scope="col">Company</th>
-                                <th scope="col">Salary</th>
-                                <th scope="col">Deadline</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="table-group-divider">
-                            {% for job in job_req %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
                                 <tr>
-                                <th scope="row">{{job.title}}</th>
-                                <td>{{job.company.company_name}}</td>
-                                <td>{{job.salary}}</td>
-                                <td>{{job.last_date}}</td>
-                                <td>{{job.status}}</td>
-                                <td>{{job.Actions}}</td>
-                                <td>
-                                    <button class="btn btn-success">Approve</button>
-                                    <button class="btn btn-danger">Reject</button>
+                                    <th scope="col" class="text-nowrap">Job Title</th>
+                                    <th scope="col" class="text-nowrap">Company</th>
+                                    <th scope="col" class="text-nowrap">Salary</th>
+                                    <th scope="col" class="text-nowrap">Deadline</th>
+                                    <th scope="col" class="text-nowrap">Status</th>
+                                    <th scope="col" class="text-nowrap">Actions</th>
                                 </tr>
-                            {% else %}
-                                <tr>
-                                    <td colspan="6" class="text-center py-2 text-muted">
-                                        <i class="bi bi-person-slash display-2 d-block mb-3 opacity-25"></i>
-                                        No pending jobs found.
+                            </thead>
+                            <tbody class="table-group-divider"> {% for job in job_req %}
+                                    <tr>
+                                    <th scope="row">{{ job.job_title }}</th>
+                                    <td>{{ job.company.company_name }}</td>
+                                    <td>{{ job.salary }}</td>
+                                    <td>{{ job.last_date.strftime('%b %d, %Y') }}</td>
+                                    <td>{{ job.status }}</td>
+                                    <td>
+                                        <div class="d-flex gap-1 flex-nowrap">
+                                            <a href="/approve/drive/{{ job.id }}" class="btn btn-sm btn-success shadow-sm text-nowrap">Approve</a>
+                                            <a href="/reject/drive/{{ job.id }}" class="btn btn-sm btn-danger shadow-sm text-nowrap">Reject</a>
+                                            <a href="/admin/drive_details/{{ job.id }}" class="btn btn-sm btn-secondary shadow-sm text-nowrap">View Details</a>
+                                        </div>
                                     </td>
-                                </tr>
-                            {%endfor%}
-                        </tbody>
-                    </table>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-2 text-muted">
+                                            <i class="bi bi-briefcase display-2 d-block mb-3 me-5 mx-3 opacity-25"></i>
+                                            No drive request found.
+                                        </td>
+                                    </tr>
+                                {%endfor%}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

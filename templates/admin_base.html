@@ -10,22 +10,32 @@
     <style>
         /* Sidebar Link Styling */
         .nav-link {
-            color: #e0e0e0; /* Slightly dim white for non-active links */
-            transition: all 0.2s ease-in-out; /* Makes the hover smooth */
+            color: #e0e0e0;
+            transition: all 0.2s ease-in-out;
         }
 
         .nav-link:hover {
-            background-color: rgba(255, 255, 255, 0.15); /* Glassy white */
-            color: #ffffff; /* Bright white text */
-            transform: translateX(5px); /* Optional: Moves link slightly right */
+            background-color: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            transform: translateX(5px);
         }
 
-        /* Ensure the ACTIVE link stays blue and distinct */
         .nav-link.active {
             background-color: rgba(255, 255, 255, 0.15) !important; 
             color: white;
         }
 
+        /* RESPONSIVE FIX: Stacks the sidebar on top for mobile screens */
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                position: static !important;
+                height: auto !important;
+                min-height: auto !important;
+            }
+            .admin-content {
+                margin-left: 0 !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -33,7 +43,7 @@
     <div class="container-fluid">
         <div class="row">
             
-            <div class="col-2 bg-dark vh-100 position-fixed d-flex flex-column p-3 text-white">
+            <div class="col-12 col-md-3 col-lg-2 bg-dark vh-100 position-fixed d-flex flex-column p-3 text-white admin-sidebar">
                 
                 <h4 class="mb-3 text-center d-flex justify-content-center">Admin Portal</h4>
                 <hr>
@@ -59,6 +69,11 @@
                             <i class="bi bi-briefcase"></i> Placement Drives
                         </a>
                     </li>
+                    <li class="nav-item mb-2">
+                        <a href="/admin/summaries" class="nav-link text-white d-flex align-items-center gap-2 {% if active_page == 'admin_summaries' %}active{% endif %}">
+                            <i class="bi bi-briefcase"></i> Summaries
+                        </a>
+                    </li>
                 </ul>
                 <hr>
                 
@@ -70,7 +85,7 @@
 
             </div>
 
-            <div class="col-10 offset-2 bg-light p-4 min-vh-100">
+            <div class="col-12 col-md-9 offset-md-3 col-lg-10 offset-lg-2 bg-light p-4 min-vh-100 admin-content">
                 
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
@@ -84,6 +99,7 @@
                 {% endwith %}
 
                 {% block admin_content %}
+
                 {% endblock %}
 
             </div>
@@ -92,5 +108,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </body>
 </html>

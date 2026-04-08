@@ -1,7 +1,7 @@
 from flask import Flask
 from application.database import db
-from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-
+from flask_login import LoginManager #UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash #SECURITY FOR ADMIN
 # 1 Initializing LoginManager GLOBALLY (so it can be used by the loader below)
 login_manager = LoginManager()
 
@@ -40,12 +40,13 @@ if __name__ == '__main__': # run this app only when invoked
         db.create_all()
         admin_user = User.query.filter_by(role="admin").first()
         if not admin_user:
-            new_admin = User(email="admin@example.com", password="1234", role="admin")
+            new_admin = User(email="admin@example.com", password=generate_password_hash("1234"), role="admin")
             admin_user= Admin(full_name= "admin", user= new_admin)
             db.session.add(admin_user)
             db.session.commit()
     app.run(debug=True)
 
+## why did we used it in the functions, and not here-> might be bcz we are using an @login_required tag
 # 6. so that there was no snapshot of browser after logout
     # @app.after_request
     # def add_header(response):
