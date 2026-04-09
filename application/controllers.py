@@ -1,4 +1,4 @@
-from flask import Flask, request, render_template, flash, redirect, url_for
+from flask import Flask, request, render_template, flash, redirect, url_for, jsonify
 from flask import current_app as app
 from .models import *
 # ---------Security----------------------
@@ -7,11 +7,29 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from application.functions import *
 
+import random # using in Apis
 import os # for resume files saving
-
 from sqlalchemy import or_
 
 app.config["SECRET_KEY"] = "8f42a7305491794b8b5f74c456b8500a" ## to use "flash" funct. cause it uses cookies and session
+
+# --- GLOBAL SECURITY CHECKPOINT ---
+@app.before_request
+def enforce_blacklist():
+    # Only check users who are currently logged in
+    if current_user.is_authenticated:
+        
+        # 1. Catch Blacklisted Companies
+        if current_user.role == 'company' and current_user.company_profile.status == 'BLACKLISTED':
+            logout_user() # Destroy their session cookie!
+            flash("Your company account has been Blacklisted by the Admin.", "danger")
+            return redirect("/login")
+            
+        # 2. Catch Blacklisted Students (Bonus upgrade for your student security!)
+        if current_user.role == 'student' and current_user.student_profile.status == 'BLACKLISTED':
+            logout_user() 
+            flash("Your account has been Blacklisted. Please contact Admin.", "danger")
+            return redirect("/login")
 
 @app.route("/homepage")
 def homepage():
@@ -152,7 +170,7 @@ def admin_dash():
     
     # ------------- Clean Counts (For cards)----------------------------------------------
     total_students = Student.query.filter_by(status="ACTIVE").count()
-    total_companies= Company.query.filter_by(status='APPROVED', is_active=True).count()
+    total_companies= Company.query.filter_by(is_active=True).count()
 
     # Jobs: Only count Approved jobs that haven't expired yet
     active_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= datetime.now()).count() 
@@ -204,31 +222,31 @@ def admin_companies():
     joined_after = request.args.get('joined_after', '')
 
     ## AFTER WE ADD THE COLUMN IN MODEL
-    # industry = request.args.get('industry', '')
-    # location = request.args.get('location', '')
+    industry = request.args.get('industry', '')
+    location = request.args.get('location', '')
     
     query = Company.query
     if status:
         query = query.filter(Company.status == status)
 
-    # if industry:
-    #     query = query.filter(Company.industry.ilike(f'%{industry}%'))
-    # if location:
-    #     query = query.filter(Company.industry.ilike(f'%{location}%'))
+    if industry:
+        query = query.filter(Company.industry.ilike(f'%{industry}%'))
+    if location:
+        query = query.filter(Company.industry.ilike(f'%{location}%'))
 
-    # if joined_after: #string → parse → time
-    #     try: 
-    #         date_obj = datetime.strptime(joined_after, '%Y-%m-%d')
-    #         query = query.filter(Company.created_at >= date_obj)
-    #     except ValueError:
-    #         pass ## should raise an error for invalid search......
+    if joined_after: #string → parse → time
+        try: 
+            date_obj = datetime.strptime(joined_after, '%Y-%m-%d')
+            query = query.filter(Company.created_at >= date_obj)
+        except ValueError:
+            pass ## should raise an error for invalid search......
     if search_query:
         query = query.join(User).filter(
             db.or_(
                 Company.company_name.ilike(f'%{search_query}%'),
                 User.email.ilike(f'%{search_query}%'),
-                # Company.industry.ilike(f'%{search}%'),
-                # Company.location.ilike(f'%{search}%'),
+                Company.industry.ilike(f'%{search_query}%'),
+                Company.location.ilike(f'%{search_query}%'),
                 db.cast(Company.created_at, db.String).ilike(f'%{search_query}%')
             )
         )
@@ -239,8 +257,8 @@ def admin_companies():
                            companies=companies,
                            current_search=search_query,
                            current_status=status,
-                        #   current_industry=industry,
-                        #   current_location=location,
+                           current_industry=industry,
+                           current_location=location,
                            active_page = 'manage_companies')
 
 @app.route("/admin/company_details/<int:company_id>")
@@ -339,7 +357,7 @@ def admin_drive_details(drive_id):
         
     drive = Job.query.get_or_404(drive_id)
     
-    return render_template("admin_drive_dash.html", drive=drive, active_page='admin_dash')
+    return render_template("company_drive_details.html", now=datetime.now(),drive=drive, back_url='/admin/manage_drives')
 
 @app.route("/admin/students")
 @login_required
@@ -433,7 +451,11 @@ def manage_drives():
     status_filter = request.args.get('status', '')
     
     # We only want to show APPROVED or CLOSED drives here (Pending ones are on the dashboard)
-    query = Job.query.filter(Job.status.in_(['APPROVED', 'CLOSED', 'SUSPENDED']))
+    # THE FIX: Join the Company table and explicitly exclude Blacklisted companies!
+    query = Job.query.join(Company).filter(
+        Job.status.in_(['APPROVED', 'CLOSED', 'SUSPENDED', 'REJECTED']),
+        Company.status != 'BLACKLISTED'
+    )
     
     if status_filter:
         query = query.filter(Job.status == status_filter)
@@ -513,9 +535,11 @@ def admin_summaries():
 
 @app.route("/student/dashboard")
 @login_required
+@role_required('student')
 def stud_dash():
-    if current_user.role!= "student":
-        flash("Access Denied", "danger")
+    if current_user.student_profile.status != 'ACTIVE':
+        logout_user()
+        flash("Account Deactivated, Please contact the admin", "danger")
         return redirect("/homepage")
     
     if not current_user.student_profile.status:
@@ -525,7 +549,6 @@ def stud_dash():
     student = current_user.student_profile
     applied_count = Application.query.filter_by(student_id=student.id).count()
     total_drives = Job.query.filter_by(status='APPROVED').count() # Count all globally approved jobs
-    # interviews_done = Application.query.filter_by(student_id=student.id, status='INTERVIEW').count()
 
     ## <------------checking for offers and others----------------------------------------------------------------->
     offers = Application.query.filter_by(student_id=student.id, status='OFFERED').all() # or maybe choose SELECTED..?
@@ -533,8 +556,8 @@ def stud_dash():
         Application.student_id == student.id,
         Application.status.in_(['SHORTLISTED', 'INTERVIEW'])
     ).all()
-
-    latest_jobs = Job.query.filter_by(status='Approved').order_by(Job.created_at.desc()).limit(2).all() # --- 3. Latest Drives Feed ---
+    current_time = datetime.now()
+    latest_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= current_time).order_by(Job.created_at.desc()).limit(2).all() # --- 3. Latest Drives Feed ---
     return render_template("student_dash.html", 
                            student=student, 
                            applied_count=applied_count, 
@@ -544,6 +567,17 @@ def stud_dash():
                            shortlisted_apps=shortlisted_apps, 
                            active_page='dashboard')
 
+@app.route("/student/company/<int:company_id>")
+@login_required
+@role_required('student')  
+def student_view_company(company_id):
+        
+    company = Company.query.get_or_404(company_id)
+    
+    return render_template("student_company_details.html", 
+                           company=company, 
+                           now=datetime.now(),
+                           active_page='drives')
 
 @app.route("/student/drives")
 @login_required
@@ -558,10 +592,18 @@ def drives():
 
     query = Job.query.join(Company)
 
+    # THE FIX: Instantly hide jobs from blacklisted companies from students!
+    query = query.filter(Company.status != 'BLACKLISTED')
+
     current_time = datetime.now()
 
     if status_filter == 'ACTIVE':
         query = query.filter(Job.status == "APPROVED", Job.last_date >= current_time)
+    elif status_filter == 'SUSPENDED':
+        query = query.filter(
+                db.and_(Job.status == 'SUSPENDED', Job.last_date < current_time)
+        )
+        
     elif status_filter == "ENDED":
         # Ended means it was manually closed, OR the deadline passed
         query = query.filter(
@@ -620,7 +662,7 @@ def apply_drive(job_id):
     
     current_time = datetime.now()
     #backend validation 
-    if drive.status != 'APPROVED' or drive.last_date < current_time:
+    if drive.status != 'APPROVED' or (drive.last_date and drive.last_date < current_time):
         flash("This drive is no longer accepting applications.", "danger")
         return redirect(f"/student/drive_details/{job_id}")
         
@@ -637,6 +679,37 @@ def apply_drive(job_id):
     flash(f"Successfully applied to {drive.job_title} at {drive.company.company_name}!", "success")
     return redirect(f"/student/drive_details/{job_id}")
 
+@app.route("/student/accept_offer/<int:app_id>", methods=["POST"])
+@login_required
+@role_required('student')
+def accept_offer(app_id):
+        
+    app = Application.query.get_or_404(app_id)
+    if app.student_id != current_user.student_profile.id:
+        return redirect("/student/dashboard")
+        
+    app.status = 'ACCEPTED' # Update the application status
+    current_user.student_profile.is_placed = True # UPDATE THE STUDENT TO PLACED!
+    db.session.commit()
+    
+    flash("Congratulations! You have accepted the offer.", "success")
+    return redirect(f"/student/drive_details/{app.job_id}")
+
+@app.route("/student/decline_offer/<int:app_id>", methods=["POST"])
+@login_required
+@role_required('student')   
+def decline_offer(app_id):
+        
+    app = Application.query.get_or_404(app_id)
+    if app.student_id != current_user.student_profile.id:
+        return redirect("/student/dashboard")
+        
+    app.status = 'DECLINED'
+    db.session.commit()
+    
+    flash("You have declined the offer.", "info")
+    return redirect(f"/student/drive_details/{app.job_id}")
+
 @app.route("/student/applications")
 @login_required
 def stud_applications():
@@ -646,11 +719,32 @@ def stud_applications():
     student = current_user.student_profile
     search_query = request.args.get('search', '')
     status_filter = request.args.get('status', '')
+    drive_status_filter = request.args.get('drive_status', '')
 
     query = Application.query.join(Job).join(Company).filter(Application.student_id == student.id)
 
     if status_filter:
         query = query.filter(Application.status == status_filter)
+
+    # THE FIX: Smart filtering for the Drive Status Dropdown
+    if drive_status_filter:
+        current_time = datetime.now()
+        
+        if drive_status_filter == 'APPROVED':
+            # Live Drives: Approved + Not Blacklisted + (No Deadline OR Deadline hasn't passed)
+            query = query.filter(Job.status == 'APPROVED', Company.status != 'BLACKLISTED', db.or_(Job.last_date == None, Job.last_date >= current_time))
+            
+        elif drive_status_filter == 'SUSPENDED':
+            # Paused Drives: Suspended + Not Blacklisted
+            query = query.filter(Job.status == 'SUSPENDED', Company.status != 'BLACKLISTED')
+            
+        elif drive_status_filter == 'CLOSED':
+            # Ended Drives: Manually Closed OR (Approved but Deadline Passed)
+            query = query.filter(Company.status != 'BLACKLISTED', db.or_(Job.status == 'CLOSED', db.and_(Job.status == 'APPROVED', Job.last_date != None, Job.last_date < current_time)))
+            
+        elif drive_status_filter == 'BLACKLISTED':
+            # Canceled Drives: The company was blacklisted by Admin
+            query = query.filter(Company.status == 'BLACKLISTED')
 
     if search_query:
         query = query.filter(
@@ -678,6 +772,7 @@ def stud_applications():
                            count_offers=count_offers,
                            count_rejected=count_rejected,
                            now=datetime.now(),
+                           current_drive_status = drive_status_filter,
                            active_page='applications')
 
 
@@ -730,11 +825,9 @@ def edit_profile():
 
 ##-----------------------------------Comapany-----------------------------------------
 @app.route("/company/dashboard")
+@login_required
+@role_required('company')   
 def comp_dash():
-
-    if current_user.role != "company":
-        return redirect("/homepage")
-    
     company = current_user.company_profile
     if not company:
         print("Company profile is missing!")
@@ -859,6 +952,25 @@ def comp_drives():
                            now=current_time,
                            active_page = "manage_drives")
 
+@app.route("/company/drive_details/<int:job_id>")
+@login_required
+@role_required('company')
+def comp_drive_details(job_id):
+    
+        
+    drive = Job.query.get_or_404(job_id)
+    
+    # SECURITY FIX: Make sure Company A can't view Company B's drive!
+    if drive.company_id != current_user.company_profile.id:
+        flash("Unauthorized access.", "danger")
+        return redirect("/company/drives")
+        
+    # THE FIX: Render the ADMIN html, but pass the COMPANY back link!
+    return render_template("company_drive_details.html", 
+                           drive=drive, 
+                           now=datetime.now(), 
+                           back_url='/company/drives')
+
 @app.route("/company/reopen_drive/<int:job_id>")
 @login_required
 def reopen_drive(job_id):
@@ -936,27 +1048,27 @@ def view_student(student_id):
 
     return render_template("student_details.html", student=student, active_page='applicants')
 
-# @app.route("/company/update_application/<int:app_id>/<new_status>")
-# @login_required
-# def update_application(app_id, new_status):
-#     if current_user.role != "company":
-#         return redirect("/homepage")
+@app.route("/company/update_application/<int:app_id>/<new_status>")
+@login_required
+def update_application(app_id, new_status):
+    if current_user.role != "company":
+        return redirect("/homepage")
         
-#     application = Application.query.get_or_404(app_id)
+    application = Application.query.get_or_404(app_id)
     
-#     # Security: Ensure this application belongs to a job posted by this company!
-#     if application.job.company_id != current_user.company_profile.id:
-#         flash("Unauthorized", "danger")
-#         return redirect("/company/applicants")
+    # Security: Ensure this application belongs to a job posted by this company!
+    if application.job.company_id != current_user.company_profile.id:
+        flash("Unauthorized", "danger")
+        return redirect("/company/applicants")
         
-#     valid_statuses = ['SHORTLISTED', 'INTERVIEW', 'OFFERED', 'REJECTED']
-#     if new_status in valid_statuses:
-#         application.status = new_status
-#         db.session.commit()
-#         flash(f"Candidate status updated to {new_status}", "success")
+    valid_statuses = ['SHORTLISTED', 'INTERVIEW', 'OFFERED', 'REJECTED']
+    if new_status in valid_statuses:
+        application.status = new_status
+        db.session.commit()
+        flash(f"Candidate status updated to {new_status}", "success")
         
-#     # request.referrer sends them back to the exact page they clicked the button from!
-#     return redirect(request.referrer or "/company/applicants")
+    # request.referrer sends them back to the exact page they clicked the button from!
+    return redirect(request.referrer or "/company/applicants")
 
 @app.route("/company/history")
 @login_required
@@ -975,3 +1087,175 @@ def comp_history():
     return render_template("company_history.html", hires=successful_hires, active_page='history')
 
 
+# =========================================================
+# MILESTONE: REST API INTEGRATION (15 Endpoints)
+# Entities: Students, Companies, Applications
+# Methods: GET (All), GET (One), POST, PUT, DELETE
+# =========================================================
+
+# ---------------------------------------------------------
+# 1. STUDENT APIs
+# ---------------------------------------------------------
+@app.route('/api/students', methods=['GET'])
+def api_get_all_students():
+    students = Student.query.all()
+    result = [{"id": s.id, "name": s.full_name, "cgpa": s.cgpa} for s in students]
+    return jsonify(result), 200
+
+@app.route('/api/students/<int:student_id>', methods=['GET'])
+def api_get_student(student_id):
+    student = Student.query.get(student_id)
+    if not student: return jsonify({"error": "Student not found"}), 404
+    return jsonify({"id": student.id, "name": student.full_name, "branch": student.branch, "cgpa": student.cgpa}), 200
+
+@app.route('/api/students', methods=['POST'])
+def api_create_student():
+    try:
+        data = request.get_json()
+        
+        # Dynamically generate fake data for ALL required models.py columns
+        fake_roll = data.get('roll_no', f"API{random.randint(10000, 99999)}")
+        fake_email = data.get('email', f"test{random.randint(1000,9999)}@test.com")
+        
+        new_user = User(email=fake_email, password="apipassword", role="student")
+        new_student = Student(
+            full_name=data.get('name', 'API User'), 
+            branch=data.get('branch', 'CS'), 
+            cgpa=data.get('cgpa', 8.0), 
+            roll_no=fake_roll,
+            Semester=data.get('Semester', 1),
+            Phone=data.get('Phone', 1234567890),        # <-- FIXED: Added missing Phone constraint
+            resume=data.get('resume', 'api_test.pdf'),  # <-- FIXED: Added missing Resume constraint
+            user=new_user
+        )
+        db.session.add(new_student)
+        db.session.commit()
+        return jsonify({"message": "Student successfully created", "id": new_student.id}), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"Database error: {str(e)}"}), 400
+
+@app.route('/api/students/<int:student_id>', methods=['PUT'])
+def api_update_student(student_id):
+    data = request.get_json()
+    student = Student.query.get(student_id)
+    if not student: return jsonify({"error": "Student not found"}), 404
+    if 'cgpa' in data: student.cgpa = data['cgpa']
+    if 'branch' in data: student.branch = data['branch']
+    db.session.commit()
+    return jsonify({"message": "Student successfully updated"}), 200
+
+@app.route('/api/students/<int:student_id>', methods=['DELETE'])
+def api_delete_student(student_id):
+    student = Student.query.get(student_id)
+    if not student: return jsonify({"error": "Student not found"}), 404
+    
+    # Must delete the associated User profile too to maintain database integrity
+    user_record = student.user
+    db.session.delete(student)
+    if user_record: db.session.delete(user_record)
+    
+    db.session.commit()
+    return jsonify({"message": "Student successfully deleted"}), 200
+
+
+# ---------------------------------------------------------
+# 2. COMPANY APIs
+# ---------------------------------------------------------
+@app.route('/api/companies', methods=['GET'])
+def api_get_all_companies():
+    companies = Company.query.all()
+    result = [{"id": c.id, "name": c.company_name, "industry": c.industry} for c in companies]
+    return jsonify(result), 200
+
+@app.route('/api/companies/<int:company_id>', methods=['GET'])
+def api_get_company(company_id):
+    company = Company.query.get(company_id)
+    if not company: return jsonify({"error": "Company not found"}), 404
+    return jsonify({"id": company.id, "name": company.company_name, "industry": company.industry, "status": company.status}), 200
+
+@app.route('/api/companies', methods=['POST'])
+def api_create_company():
+    try:
+        data = request.get_json()
+        fake_email = data.get('email', f"comp{random.randint(10000, 99999)}@test.com")
+        fake_name = data.get('name', f"API Corp {random.randint(10000, 99999)}") # <-- FIXED: Prevents Unique Constraint crashes
+        
+        new_user = User(email=fake_email, password="apipassword", role="company")
+        new_company = Company(company_name=fake_name, industry=data.get('industry', 'Tech'), user=new_user)
+        db.session.add(new_company)
+        db.session.commit()
+        return jsonify({"message": "Company successfully created", "id": new_company.id}), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"Database error: {str(e)}"}), 400
+
+@app.route('/api/companies/<int:company_id>', methods=['PUT'])
+def api_update_company(company_id):
+    data = request.get_json()
+    company = Company.query.get(company_id)
+    if not company: return jsonify({"error": "Company not found"}), 404
+    if 'status' in data: company.status = data['status']
+    db.session.commit()
+    return jsonify({"message": "Company successfully updated"}), 200
+
+@app.route('/api/companies/<int:company_id>', methods=['DELETE'])
+def api_delete_company(company_id):
+    company = Company.query.get(company_id)
+    if not company: return jsonify({"error": "Company not found"}), 404
+    user_record = company.user
+    db.session.delete(company)
+    if user_record: db.session.delete(user_record)
+    db.session.commit()
+    return jsonify({"message": "Company successfully deleted"}), 200
+
+
+# ---------------------------------------------------------
+# 3. APPLICATION APIs
+# ---------------------------------------------------------
+@app.route('/api/applications', methods=['GET'])
+def api_get_all_applications():
+    apps = Application.query.all()
+    result = [{"id": a.id, "student_id": a.student_id, "job_id": a.job_id, "status": a.status} for a in apps]
+    return jsonify(result), 200
+
+@app.route('/api/applications/<int:app_id>', methods=['GET'])
+def api_get_application(app_id):
+    app_record = Application.query.get(app_id)
+    if not app_record: return jsonify({"error": "Application not found"}), 404
+    return jsonify({"id": app_record.id, "status": app_record.status, "student_id": app_record.student_id}), 200
+
+@app.route('/api/applications', methods=['POST'])
+def api_create_application():
+    try:
+        data = request.get_json()
+        if not data or 'student_id' not in data or 'job_id' not in data:
+            return jsonify({"error": "Missing student_id or job_id"}), 400
+            
+        new_app = Application(student_id=data['student_id'], job_id=data['job_id'], status='APPLIED')
+        db.session.add(new_app)
+        db.session.commit()
+        return jsonify({"message": "Application submitted", "id": new_app.id}), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": f"Database error: {str(e)}"}), 400
+
+@app.route('/api/applications/<int:app_id>', methods=['PUT'])
+def api_update_application(app_id):
+    data = request.get_json()
+    app_record = Application.query.get(app_id)
+    if not app_record: return jsonify({"error": "Application not found"}), 404
+    if 'status' in data: app_record.status = data['status']
+    db.session.commit()
+    return jsonify({"message": f"Status updated to {app_record.status}"}), 200
+
+@app.route('/api/applications/<int:app_id>', methods=['DELETE'])
+def api_delete_application(app_id):
+    app_record = Application.query.get(app_id)
+    if not app_record: return jsonify({"error": "Application not found"}), 404
+    db.session.delete(app_record)
+    db.session.commit()
+    return jsonify({"message": "Application successfully deleted"}), 200
