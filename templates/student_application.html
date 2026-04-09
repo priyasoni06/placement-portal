@@ -13,8 +13,16 @@
                             <option value="APPLIED" {% if current_status == 'APPLIED' %}selected{% endif %}>Applied</option>
                             <option value="SHORTLISTED" {% if current_status == 'SHORTLISTED' %}selected{% endif %}>Shortlisted</option>
                             <option value="INTERVIEW" {% if current_status == 'INTERVIEW' %}selected{% endif %}>Interviewing</option>
-                            <option value="OFFERED" {% if current_status == 'OFFERED' %}selected{% endif %}>Selected</option>
+                            <option value="OFFERED" {% if current_status in ['OFFERED', 'ACCEPTED', 'DECLINED'] %}selected{% endif %}>Selected</option>
                             <option value="REJECTED" {% if current_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                        </select>
+
+                        <select class="form-select border-0 bg-light fw-medium rounded-pill px-4 py-2" style="max-width: 200px; cursor: pointer;" name="drive_status">
+                            <option value="">All Drive Status</option>
+                            <option value="APPROVED" {% if current_drive_status == 'APPROVED' %}selected{% endif %}>Live Drives</option>
+                            <option value="SUSPENDED" {% if current_drive_status == 'SUSPENDED' %}selected{% endif %}>Paused Drives</option>
+                            <option value="CLOSED" {% if current_drive_status == 'CLOSED' %}selected{% endif %}>Ended Drives</option>
+                            <option value="BLACKLISTED" {% if current_drive_status == 'BLACKLISTED' %}selected{% endif %}>Canceled Drives</option>
                         </select>
 
                         <div class="input-group flex-grow-1">
@@ -40,6 +48,7 @@
                         <i class="bi bi-send text-secondary bg-secondary bg-opacity-10 p-2 rounded-3"></i>
                     </div>
                 </div>
+                <a href="/student/applications" class="stretched-link text-decoration-none"></a>
             </div>
         </div>
         <div class="col">
@@ -51,6 +60,7 @@
                         <i class="bi bi-star-fill text-info bg-info bg-opacity-10 p-2 rounded-3"></i>
                     </div>
                 </div>
+                <a href="/student/applications?status=SHORTLISTED" class="stretched-link text-decoration-none"></a>
             </div>
         </div>
         <div class="col">
@@ -62,6 +72,7 @@
                         <i class="bi bi-mic-fill text-primary bg-primary bg-opacity-10 p-2 rounded-3"></i>
                     </div>
                 </div>
+                <a href="/student/applications?status=INTERVIEW" class="stretched-link text-decoration-none"></a>
             </div>
         </div>
         <div class="col">
@@ -73,6 +84,7 @@
                         <i class="bi bi-trophy-fill text-success bg-success bg-opacity-10 p-2 rounded-3"></i>
                     </div>
                 </div>
+                <a href="/student/applications?status=SELECTED" class="stretched-link text-decoration-none"></a>
             </div>
         </div>
         <div class="col">
@@ -84,73 +96,163 @@
                         <i class="bi bi-x-circle-fill text-danger bg-danger bg-opacity-10 p-2 rounded-3"></i>
                     </div>
                 </div>
+                <a href="/student/applications?status=REJECTED" class="stretched-link text-decoration-none"></a>
             </div>
         </div>
     </div>
 
-    
-    
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 pb-5">
-        
-        {% for app in applications %}
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm rounded-4 hover-lift bg-white">
-                <div class="card-body p-4 d-flex flex-column">
-                    
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 50px; height: 50px;">
-                            {{ app.job.company.company_name[0] | upper }}
+    <div class="row g-4 pb-5">
+        <div class="col-12 col-lg-8">
+            <div class="row row-cols-1 row-cols-md-2 g-4 pb-5">
+                
+                {% for app in applications %}
+                <div class="col">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 hover-lift bg-white">
+                        <div class="card-body p-4 d-flex flex-column">
+                            
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 50px; height: 50px;">
+                                    {{ app.job.company.company_name[0] | upper }}
+                                </div>
+                                
+                                {% if app.status == 'APPLIED' %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-1"><i class="bi bi-send me-1"></i> Applied</span>
+                                {% elif app.status == 'SHORTLISTED' %}
+                                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-star-fill me-1"></i> Shortlisted</span>
+                                {% elif app.status == 'INTERVIEW' %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-mic me-1"></i> Interviewing</span>
+                                {% elif app.status in ['OFFERED', 'ACCEPTED'] %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-trophy-fill me-1"></i> {{ app.status | title }}</span>
+                                {% elif app.status == 'REJECTED' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-x-circle me-1"></i> Not Selected</span>
+                                {% elif app.status == 'DECLINED' %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-dash-circle me-1"></i> Declined</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h5 class="fw-bold text-dark mb-0">{{ app.job.job_title }}</h5>
+                                
+                                {% set days = (app.job.last_date.date() - now.date()).days if app.job.last_date else 0 %}
+                                
+                                {% if app.job.company.status == 'BLACKLISTED' %}
+                                    <span class="badge bg-dark text-white border border-secondary" style="font-size: 0.65rem;"><i class="bi bi-slash-circle me-1"></i> Drive Cancelled</span>
+                                
+                                {% elif app.job.status == 'SUSPENDED' %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25" style="font-size: 0.65rem;"><i class="bi bi-pause-circle-fill me-1"></i> Paused</span>
+                                
+                                {% elif app.job.status == 'CLOSED' %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25" style="font-size: 0.65rem;"><i class="bi bi-stop-circle-fill me-1"></i> Closed</span>
+                                
+                                {% elif app.job.status == 'APPROVED' and (not app.job.last_date or days >= 0) %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.65rem;"><i class="bi bi-play-circle-fill me-1"></i> Active Drive</span>
+                                
+                                {% else %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" style="font-size: 0.65rem;">Deadline Passed</span>
+                                {% endif %}
+                            </div>
+                            
+                            <p class="text-muted small mb-3">{{ app.job.company.company_name }} • Applied {{ app.date_applied.strftime('%b %d') }}</p>
+                            
+                            {% if app.status in ['OFFERED', 'ACCEPTED'] %}
+                                <div class="bg-success bg-opacity-10 rounded-3 p-3 mb-4 border-start border-4 border-success flex-grow-1">
+                                    <div class="small fw-bold text-success mb-1">{% if app.status == 'ACCEPTED' %}Offer Accepted!{% else %}Congratulations!{% endif %}</div>
+                                    <div class="text-dark" style="font-size: 0.8rem;">
+                                        {% if app.status == 'ACCEPTED' %}
+                                            You have officially accepted this position. Keep an eye on your email for onboarding details.
+                                        {% else %}
+                                            You have been selected for this position. The company will contact you soon.
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% elif app.status == 'REJECTED' %}
+                                <div class="bg-light rounded-3 p-3 mb-4 border-start border-4 border-danger flex-grow-1">
+                                    <div class="small fw-bold text-dark mb-1">Application Update</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">The company has decided to move forward with other candidates.</div>
+                                </div>
+                            {% elif app.status == 'DECLINED' %}
+                                <div class="bg-light rounded-3 p-3 mb-4 border-start border-4 border-secondary flex-grow-1">
+                                    <div class="small fw-bold text-dark mb-1">Offer Declined</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">You chose to decline this offer. Keep applying to find the perfect fit!</div>
+                                </div>
+                            {% else %}
+                                <div class="bg-light rounded-3 p-3 mb-4 border-start border-4 border-primary flex-grow-1">
+                                    <div class="small fw-bold text-dark mb-1">Current Status: {{ app.status | title }}</div>
+                                    <div class="text-muted" style="font-size: 0.8rem;">Your profile is currently under review by the recruitment team.</div>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="d-flex flex-column flex-sm-row gap-2 mt-auto">
+                                <a href="/student/drive_details/{{ app.job_id }}" class="btn btn-outline-dark btn-sm rounded-pill flex-grow-1 fw-bold">View Drive Details</a>
+                            </div>
                         </div>
-                        
-                        {% if app.status == 'APPLIED' %}
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-1"><i class="bi bi-send me-1"></i> Applied</span>
-                        {% elif app.status == 'SHORTLISTED' %}
-                            <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-star-fill me-1"></i> Shortlisted</span>
-                        {% elif app.status == 'INTERVIEW' %}
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-mic me-1"></i> Interviewing</span>
-                        {% elif app.status == 'OFFERED' %}
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-trophy-fill me-1"></i> Offered</span>
-                        {% elif app.status == 'REJECTED' %}
-                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-3 py-1"><i class="bi bi-x-circle me-1"></i> Not Selected</span>
-                        {% endif %}
                     </div>
-                    
-                    <h5 class="fw-bold text-dark mb-1">{{ app.job.job_title }}</h5>
-                    <p class="text-muted small mb-3">{{ app.job.company.company_name }} • Applied {{ app.date_applied.strftime('%b %d') }}</p>
-                    
-                    {% if app.status == 'OFFERED' %}
-                        <div class="bg-success bg-opacity-10 rounded-3 p-3 mb-4 border-start border-4 border-success flex-grow-1">
-                            <div class="small fw-bold text-success mb-1">Congratulations!</div>
-                            <div class="text-dark" style="font-size: 0.8rem;">You have been selected for this position. The company will contact you soon.</div>
-                        </div>
-                    {% elif app.status == 'REJECTED' %}
-                        <div class="bg-light rounded-3 p-3 mb-4 border-start border-4 border-danger flex-grow-1">
-                            <div class="small fw-bold text-dark mb-1">Application Update</div>
-                            <div class="text-muted" style="font-size: 0.8rem;">The company has decided to move forward with other candidates.</div>
-                        </div>
-                    {% else %}
-                        <div class="bg-light rounded-3 p-3 mb-4 border-start border-4 border-primary flex-grow-1">
-                            <div class="small fw-bold text-dark mb-1">Current Status: {{ app.status | title }}</div>
-                            <div class="text-muted" style="font-size: 0.8rem;">Your profile is currently under review by the recruitment team.</div>
-                        </div>
-                    {% endif %}
-                    
-                    <div class="d-flex gap-2 mt-auto">
-                        <a href="/student/drive_details/{{ app.job_id }}" class="btn btn-outline-dark btn-sm rounded-pill flex-grow-1 fw-bold">View Drive Details</a>
+                </div>
+                {% else %}
+                <div class="col-12 text-center text-muted py-5 mt-4 w-100">
+                    <i class="bi bi-file-earmark-x display-1 d-block mb-3 opacity-25"></i>
+                    <h4 class="fw-bold text-dark">No applications found.</h4>
+                    <p>You haven't applied to any drives that match these filters.</p>
+                </div>
+                {% endfor %}
+
+            </div> 
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="sticky-top" style="top: 2rem; z-index: 1;">
+                <div class="card border-0 shadow-sm rounded-4 bg-white p-4 border-top border-4 border-dark">
+                    <h5 class="fw-bold text-center text-dark mb-1">Application Success Rate</h5>
+                    <p class="text-muted small text-center mb-4">A visual breakdown of your current standing.</p>
+                    <div style="position: relative; height:250px; width:100%">
+                        <canvas id="studentChart" data-short="{{ count_shortlisted }}" data-int="{{ count_interview }}" data-off="{{ count_offers }}" data-rej="{{ count_rejected }}"></canvas>
                     </div>
                 </div>
             </div>
         </div>
-        {% else %}
-        <div class="col-12 text-center text-muted py-5 mt-4 w-100">
-            <i class="bi bi-file-earmark-x display-1 d-block mb-3 opacity-25"></i>
-            <h4 class="fw-bold text-dark">No applications found.</h4>
-            <p>You haven't applied to any drives that match these filters.</p>
-        </div>
-        {% endfor %}
-
-    </div> 
+    </div>    
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const studentCanvas = document.getElementById('studentChart');
+        
+        if (studentCanvas) {
+            // Read the numbers securely from HTML
+            const short = parseInt(studentCanvas.dataset.short) || 0;
+            const intrv = parseInt(studentCanvas.dataset.int) || 0;
+            const offer = parseInt(studentCanvas.dataset.off) || 0;
+            const rejct = parseInt(studentCanvas.dataset.rej) || 0;
+
+            // Only draw the chart if they actually have applications!
+            if (short + intrv + offer + rejct > 0) {
+                new Chart(studentCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Shortlisted', 'Interviewing', 'Offered', 'Rejected'],
+                        datasets: [{
+                            data: [short, intrv, offer, rejct],
+                            backgroundColor: ['#0dcaf0', '#0d6efd', '#198754', '#dc3545'],
+                            borderWidth: 0, 
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        cutout: '70%', // Makes the doughnut ring thinner and more modern!
+                        plugins: { 
+                            legend: { position: 'bottom' } // Puts the labels at the bottom for a cleaner look
+                        }
+                    }
+                });
+            } else {
+                // If they have 0 applications, show a friendly message instead of a blank chart
+                studentCanvas.parentElement.innerHTML = '<div class="d-flex h-100 align-items-center justify-content-center text-muted fst-italic">Apply to jobs to see your success metrics here!</div>';
+            }
+        }
+    });
+</script>
 
 <style>
     /* Ensure the hover animation applies here too */
@@ -161,5 +263,7 @@
         transform: translateY(-5px);
         box-shadow: 0 12px 24px rgba(0,0,0,0.08) !important;
     }
+
+    
 </style>
 {% endblock %}

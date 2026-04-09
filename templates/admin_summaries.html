@@ -1,0 +1,166 @@
+{% extends "admin_base.html" %}
+
+{% block admin_content %}
+<div class="container-fluid px-1">
+    <div class="mb-4">
+        <h3 class="fw-bold text-dark mb-1">Platform Analytics</h3>
+        <p class="text-muted">Comprehensive overview of platform activity and success metrics.</p>
+    </div>
+
+    <div class="row g-4">
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-1">The Hiring Pipeline</h5>
+                <p class="text-muted small mb-4">Conversion rates from posted opportunities to successful hires.</p>
+                
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="pipelineChart" 
+                            data-post="{{ total_postings }}" 
+                            data-app="{{ total_applications }}" 
+                            data-place="{{ total_placements }}"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-1">Student Placement Status</h5>
+                <p class="text-muted small mb-4">Proportion of registered students who have secured at least one offer.</p>
+                
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="studentChart" 
+                            data-placed="{{ placed_students }}" 
+                            data-unplaced="{{ unplaced_students }}"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-1">Company Account Status</h5>
+                <p class="text-muted small mb-4">Current standing and health of all registered corporate partners.</p>
+                
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="companyChart" 
+                            data-appr="{{ comp_approved }}" 
+                            data-pend="{{ comp_pending }}" 
+                            data-black="{{ comp_blacklisted }}"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-1">Placement Drives Overview</h5>
+                <p class="text-muted small mb-4">Real-time status of all recruitment events on the platform.</p>
+                
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="driveChart" 
+                            data-act="{{ drive_active }}" 
+                            data-pend="{{ drive_pending }}" 
+                            data-clos="{{ drive_closed }}"
+                            data-susp="{{ drive_canceled }}"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // --- 1. Pipeline Chart (Horizontal Bar) ---
+    const pipeCanvas = document.getElementById('pipelineChart');
+    new Chart(pipeCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['1. Job Postings', '2. Applications', '3. Placements'],
+            datasets: [{
+                data: [
+                    parseInt(pipeCanvas.dataset.post) || 0, 
+                    parseInt(pipeCanvas.dataset.app) || 0, 
+                    parseInt(pipeCanvas.dataset.place) || 0
+                ],
+                backgroundColor: ['#0d6efd', '#ffc107', '#198754'],
+                borderRadius: 6,
+                barThickness: 35
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+
+    // --- 2. Student Status (Doughnut) ---
+    const studCanvas = document.getElementById('studentChart');
+    new Chart(studCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Placed', 'Seeking Opportunities'],
+            datasets: [{
+                data: [
+                    parseInt(studCanvas.dataset.placed) || 0, 
+                    parseInt(studCanvas.dataset.unplaced) || 0
+                ],
+                backgroundColor: ['#198754', '#6c757d'], // Green for placed, Grey for seeking
+                borderWidth: 2, hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'right' } }
+        }
+    });
+
+    // --- 3. Company Status (Pie) ---
+    const compCanvas = document.getElementById('companyChart');
+    new Chart(compCanvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+            labels: ['Approved', 'Pending', 'Blacklisted'],
+            datasets: [{
+                data: [
+                    parseInt(compCanvas.dataset.appr) || 0, 
+                    parseInt(compCanvas.dataset.pend) || 0, 
+                    parseInt(compCanvas.dataset.black) || 0
+                ],
+                backgroundColor: ['#198754', '#ffc107', '#212529'], // Green, Yellow, Black
+                borderWidth: 2, hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'right' } }
+        }
+    });
+
+    // --- 4. Drive Status (Doughnut) ---
+    const driveCanvas = document.getElementById('driveChart');
+    new Chart(driveCanvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            // THE FIX: Renamed the labels to include Canceled
+            labels: ['Live/Active', 'Pending', 'Closed/Paused', 'Canceled (Blacklisted)'],
+            datasets: [{
+                data: [
+                    parseInt(driveCanvas.dataset.act) || 0, 
+                    parseInt(driveCanvas.dataset.pend) || 0, 
+                    parseInt(driveCanvas.dataset.clos) || 0,
+                    parseInt(driveCanvas.dataset.canc) || 0
+                ],
+                // THE FIX: Cyan, Yellow, Grey, and Black for the canceled drives
+                backgroundColor: ['#0dcaf0', '#ffc107', '#adb5bd', '#212529'], 
+                borderWidth: 2, hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'right' } }
+        }
+    });
+</script>
+{% endblock %}

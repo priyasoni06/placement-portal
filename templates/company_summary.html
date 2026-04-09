@@ -1,0 +1,90 @@
+{% extends "company_base.html" %}
+
+{% block company_content %}
+<div class="container-fluid px-4 py-4 bg-light" style="min-height: 100vh;">
+    
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Placement Summary</h2>
+            <p class="text-muted mb-0">Track the pipeline and status of candidates across all your active job postings.</p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-1">Application Trends per Drive</h5>
+        <p class="text-muted small mb-4">A detailed breakdown of candidate statuses for each job posted.</p>
+        
+        <div style="position: relative; height: 400px; width: 100%;">
+            <canvas id="companyTrendsChart"></canvas>
+        </div>
+    </div>
+
+    <div id="companyDataStore" class="d-none">
+        {% for drive in drives %}
+            {# Advanced Jinja math to count statuses instantly! #}
+            {% set applied = drive.applications|selectattr("status", "equalto", "APPLIED")|list|length %}
+            {% set short = drive.applications|selectattr("status", "equalto", "SHORTLISTED")|list|length %}
+            {% set interview = drive.applications|selectattr("status", "equalto", "INTERVIEW")|list|length %}
+            {% set offered = drive.applications|selectattr("status", "equalto", "OFFERED")|list|length %}
+            {% set rejected = drive.applications|selectattr("status", "equalto", "REJECTED")|list|length %}
+            
+            <span class="drive-stats"
+                  data-title="{{ drive.job_title }}"
+                  data-applied="{{ applied }}"
+                  data-short="{{ short }}"
+                  data-int="{{ interview }}"
+                  data-off="{{ offered }}"
+                  data-rej="{{ rejected }}"></span>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. Prepare empty arrays for our data
+    const labels = [];
+    const appliedData = [];
+    const shortData = [];
+    const intData = [];
+    const offData = [];
+    const rejData = [];
+
+    // 2. Read the data securely from the hidden HTML
+    document.querySelectorAll('.drive-stats').forEach(span => {
+        labels.push(span.dataset.title);
+        appliedData.push(parseInt(span.dataset.applied) || 0);
+        shortData.push(parseInt(span.dataset.short) || 0);
+        intData.push(parseInt(span.dataset.int) || 0);
+        offData.push(parseInt(span.dataset.off) || 0);
+        rejData.push(parseInt(span.dataset.rej) || 0);
+    });
+
+    // 3. Draw the Stacked Bar Chart
+    const ctx = document.getElementById('companyTrendsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: 'Applied (Under Review)', data: appliedData, backgroundColor: '#6c757d' }, // Grey
+                { label: 'Shortlisted', data: shortData, backgroundColor: '#0dcaf0' },            // Cyan
+                { label: 'Interviewing', data: intData, backgroundColor: '#0d6efd' },             // Blue
+                { label: 'Offered', data: offData, backgroundColor: '#198754' },                  // Green
+                { label: 'Rejected', data: rejData, backgroundColor: '#dc3545' }                  // Red
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: { mode: 'index', intersect: false } // Shows all statuses when hovering over one bar
+            },
+            scales: {
+                x: { stacked: true }, // This is the magic word that stacks the colors!
+                y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+</script>
+{% endblock %}
