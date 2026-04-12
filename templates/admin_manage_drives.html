@@ -8,26 +8,9 @@
             <p class="text-muted small mb-0">Oversee active recruitment events across all companies</p>
         </div>
         
-        <button class="btn btn-outline-dark btn-sm shadow-sm">
-            <i class="bi bi-download me-2"></i>Export Report
-        </button>
-    </div>
-
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-2">
-            <form class="d-flex gap-2" method="GET" action="/admin/manage_drives">
-                <select class="form-select border-0 bg-light" style="max-width: 150px;" name="status">
-                    <option value="">All Status</option>
-                    <option value="APPROVED">Live</option>
-                    <option value="CLOSED">Ended</option>
-                </select>
-                
-                <input type="text" class="form-control border-0 bg-light" 
-                    placeholder="Filter by Company Name (e.g. Google)..." name="q">
-                
-                <button class="btn btn-dark" type="submit"><i class="bi bi-search"></i></button>
-            </form>
-        </div>
+        <a href="/admin/summaries" class="btn btn-outline-dark btn-sm shadow-sm">
+            <i class="bi bi-download me-2"></i>Export Reports
+        </a>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -40,6 +23,26 @@
             {% endfor %}
         {% endif %}
     {% endwith %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-2">
+            <form class="d-flex gap-2" method="GET" action="/admin/manage_drives">
+
+                <select class="form-select border-0 bg-light" style="max-width: 150px;" name="status">
+                    <option value="">All Status</option>
+                    <option value="APPROVED" {% if request.args.get('status') == 'APPROVED' %}selected{% endif %}>Live</option>
+                    <option value="SUSPENDED" {% if request.args.get('status') == 'SUSPENDED' %}selected{% endif %}>Suspended</option>
+                    <option value="REJECTED" {% if request.args.get('status') == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                    <option value="CLOSED" {% if request.args.get('status') == 'CLOSED' %}selected{% endif %}>Ended</option>
+                </select>
+                
+                <input type="text" class="form-control border-0 bg-light" 
+                    placeholder="Filter by Company Name (e.g. Google)..." name="q">
+                
+                <button class="btn btn-dark" type="submit"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+    </div>
+
 
     <div class="row g-4">
         {% for drive in drives %}
@@ -117,6 +120,10 @@
                     {% if drive.status == 'APPROVED' %}
                     <a href="/admin/suspend_drive/{{ drive.id }}" onclick="return confirm('Are you sure you want to suspend this drive?');" class="text-danger text-decoration-none fw-bold" title="Emergency Stop">
                         <i class="bi bi-stop-circle-fill me-1"></i> Suspend
+                    </a>
+                    {% elif drive.status == 'SUSPENDED' %}
+                    <a href="/admin/resume_drive/{{ drive.id }}" onclick="return confirm('Are you sure you want to resume this drive?');" class="text-success text-decoration-none fw-bold" title="Resume Drive">
+                        <i class="bi bi-play-circle-fill me-1"></i> Resume
                     </a>
                     {% endif %}
                 </div>

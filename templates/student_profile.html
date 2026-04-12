@@ -17,14 +17,6 @@
             /* border-radius: 9999px;   */
             }
         
-        /* .dashboard-link {
-            display: inline-block;
-            transition: all 0.3s ease;
-        }
-        .dashboard-link:hover {
-            transform: translateY(-2px) ;
-            text-shadow: 0 4px 10px rgba(0,0,0,0.08);
-        } */
 
         .logout-link {
             display: flex;
@@ -80,18 +72,31 @@
             background-color: #6c757d;
         }
         
+        /* RESPONSIVE FIX: Allows the custom navbar to expand and stack on mobile */
+        @media (max-width: 768px) {
+            .navbar {
+                height: auto !important; 
+                padding: 15px 10px;
+            }
+            .navbar .container-fluid {
+                flex-direction: column !important;
+                gap: 15px;
+            }
+            .nav-links-container {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px !important;
+            }
+        }
         
     </style>
 </head>
 <body>
     <div id="main">
         <div class="canvas">
-            <!--------------------- navbar ------------------------------------>
-            <!----------------------active nav indicator or tab-style navigation----------->
             <nav class="navbar navbar-expand-lg bg-light  mt-1 border-0 ">
                 <div class="container-fluid d-flex justify-content-between align-items-center mb-2 ">
-                    <div class="d-flex gap-5 mx-1 ">
-                        <!-- <a href="/student/dashboard" class=" nav-link active dashboard-link text-secondary fw-semibold fs-3 text-decoration-none"> Dashboard </a> -->
+                    <div class="d-flex gap-5 mx-1 nav-links-container">
                         <a href="/student/dashboard" class=" nav-tab  fw-semibold fs-4 text-decoration-none"> Dashboard </a>
                         <a href="/student/drives" class=" nav-tab fw-semibold fs-4 text-decoration-none"> Placement Drives </a>
                         <a href="/student/applications" class=" nav-tab  fw-semibold fs-4 text-decoration-none"> Applications </a>
@@ -122,7 +127,7 @@
                                             {% endif %}
                                         </div>   
                                         <div class="small text-muted mb-3">JPG or PNG no larger than 5 MB</div>
-                                        <label class="btn btn-primary btn-sm px-4 rounded-pill fw-bold" style="cursor: pointer;">
+                                        <label class="btn btn-primary btn-sm px-4 rounded-pill fw-bold " style="cursor: pointer;">
                                             Select new image
                                             <input type="file" name="profile_picture" accept="image/png, image/jpeg" class="d-none">
                                         </label>
@@ -144,18 +149,18 @@
                                                 Updated: {% if student.resume_updated_at %}{{ student.resume_updated_at.strftime('%b %d, %Y') }}{% else %}Recently{% endif %}
                                             </p>
                                             
-                                            <div class="d-flex justify-content-center gap-2 mt-2">
-                                                <a href="/{{ student.resume }}" target="_blank" class="btn btn-outline-info btn-sm px-3 rounded-pill fw-bold">
+                                            <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-2">
+                                                <a href="/{{ student.resume }}" target="_blank" class="btn btn-outline-info btn-sm px-3 rounded-pill fw-bold w-100 w-sm-auto">
                                                     View Resume
                                                 </a>
-                                                <label class="btn btn-outline-dark btn-sm px-3 rounded-pill fw-bold mb-0" style="cursor: pointer;">
+                                                <label class="btn btn-outline-dark btn-sm px-3 rounded-pill fw-bold mb-0 w-100 w-sm-auto" style="cursor: pointer;">
                                                     Select New File 
                                                     <input type="file" name="resume" accept=".pdf" class="d-none">
                                                 </label>
                                             </div>
                                         {% else %}
                                             <p class="fw-bold mb-1 mt-2 text-muted">No Resume Found</p>
-                                            <label class="btn btn-dark btn-sm px-4 rounded-pill fw-bold mt-2 mb-0" style="cursor: pointer;">
+                                            <label class="btn btn-dark btn-sm px-4 rounded-pill fw-bold mt-2 mb-0 w-100" style="cursor: pointer;">
                                                 Select Resume File
                                                 <input type="file" name="resume" accept=".pdf" class="d-none">
                                             </label>
@@ -219,7 +224,7 @@
                                         </div> 
                                         
                                         <div class="d-flex justify-content-end mt-5 pt-4 border-top">
-                                            <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill fw-bold shadow-sm">Save All Changes</button>
+                                            <button type="submit" class="btn btn-primary px-5 py-2 rounded-pill fw-bold shadow-sm  w-sm-auto">Save All Changes</button>
                                         </div>
                                     </div>
                                 </div>
@@ -232,4 +237,3 @@
     
 </body>
 </html>
-

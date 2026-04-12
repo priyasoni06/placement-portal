@@ -25,8 +25,9 @@
             {% set applied = drive.applications|selectattr("status", "equalto", "APPLIED")|list|length %}
             {% set short = drive.applications|selectattr("status", "equalto", "SHORTLISTED")|list|length %}
             {% set interview = drive.applications|selectattr("status", "equalto", "INTERVIEW")|list|length %}
-            {% set offered = drive.applications|selectattr("status", "equalto", "OFFERED")|list|length %}
-            {% set rejected = drive.applications|selectattr("status", "equalto", "REJECTED")|list|length %}
+            
+            {% set offered = drive.applications|selectattr("status", "in", ["OFFERED", "ACCEPTED"])|list|length %}
+            {% set rejected = drive.applications|selectattr("status", "in", ["REJECTED", "DECLINED"])|list|length %}
             
             <span class="drive-stats"
                   data-title="{{ drive.job_title }}"
@@ -70,8 +71,10 @@
                 { label: 'Applied (Under Review)', data: appliedData, backgroundColor: '#6c757d' }, // Grey
                 { label: 'Shortlisted', data: shortData, backgroundColor: '#0dcaf0' },            // Cyan
                 { label: 'Interviewing', data: intData, backgroundColor: '#0d6efd' },             // Blue
-                { label: 'Offered', data: offData, backgroundColor: '#198754' },                  // Green
-                { label: 'Rejected', data: rejData, backgroundColor: '#dc3545' }                  // Red
+                
+                // THE FIX: Updated the labels so HR knows what these numbers mean!
+                { label: 'Offered / Accepted', data: offData, backgroundColor: '#198754' },       // Green
+                { label: 'Rejected / Declined', data: rejData, backgroundColor: '#dc3545' }       // Red
             ]
         },
         options: {

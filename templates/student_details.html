@@ -6,13 +6,18 @@
     <title>{{ student.full_name }} - Profile</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f6f8; }
+        .text-label { font-size: 0.85rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; }
+        .detail-row:not(:last-child) { border-bottom: 1px solid #f1f1f1; padding-bottom: 1.25rem; margin-bottom: 1.25rem; }
+    </style>
 </head>
-<body class="bg-light">
+<body>
     
-    <div class="container py-4 py-lg-5" style="max-width: 1000px; min-height: 100vh;">
+    <div class="container py-3" style="max-width: 1140px; min-height: 100vh;">
     
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <a href="/admin/students" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm bg-white">
+        <div class="mb-4">
+            <a href="#" onclick="history.back(); return false;" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm">
                 <i class="bi bi-arrow-left"></i> Back to Directory
             </a>
         </div>
@@ -20,7 +25,7 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show rounded-4 shadow-sm border-0" role="alert">
+                    <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 shadow-sm border-0" role="alert">
                         <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
@@ -28,128 +33,234 @@
             {% endif %}
         {% endwith %}
     
-        <div class="row g-4">
+        <div class="row g-4 g-lg-5 align-items-stretch">
             
-            <div class="col-md-4">
+            <div class="col-lg-4 d-flex flex-column gap-4">
                 
-                <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
-                    <div class="card-body p-4 text-center">
+                <div class="card border-0 shadow-sm rounded-3 bg-white border-top border-4 border-secondary">
+                    <div class="card-body p-4 p-xl-5 text-center">
                         
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px;">
+                        <div class="bg-light text-secondary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-4 border" style="width: 110px; height: 110px;">
                             <i class="bi bi-person-fill" style="font-size: 4rem;"></i>
                         </div>
                         
                         <h4 class="fw-bold text-dark mb-1">{{ student.full_name }}</h4>
-                        <p class="text-muted fw-medium mb-1">{{ student.branch }}</p>
-                        <span class="badge bg-secondary bg-opacity-10 text-secondary border rounded-pill px-3 py-1 mb-4">
-                            Semester {{ student.Semester }}
-                        </span>
+                        <p class="text-muted mb-3">{{ student.branch }} • Sem {{ student.Semester }}</p>
                         
-                        <div>
-                            {% if student.resume %}
-                                <a href="/{{ student.resume }}" target="_blank" class="btn btn-primary rounded-pill px-4 py-2 w-100 fw-bold shadow-sm">
-                                    <i class="bi bi-file-earmark-pdf-fill me-2"></i> View Resume
-                                </a>
+                        <div class="d-flex justify-content-center gap-2 mb-4">
+                            {% if student.status == 'BLACKLISTED' %}
+                                <span class="badge bg-danger rounded-pill px-3">Blacklisted</span>
                             {% else %}
-                                <button class="btn btn-light border rounded-pill px-4 py-2 w-100 fw-bold text-muted" disabled>
-                                    <i class="bi bi-file-earmark-x-fill me-2"></i> No Resume Uploaded
-                                </button>
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3">Active Profile</span>
+                            {% endif %}
+                            {% if current_user.role == 'admin' %}
+
+                                {% if student.is_placed %}
+                                    <span class="badge bg-primary rounded-pill px-3"><i class="bi bi-check-circle-fill me-1"></i> Placed</span>
+                                {% endif %}
                             {% endif %}
                         </div>
+
+                        
                     </div>
                 </div>
-                
-                {% if current_user.role == 'admin' %}
-                <div class="card border-0 shadow-sm rounded-4 bg-white">
-                    <div class="card-body p-4 d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-shield-check text-primary fs-5"></i>
-                            <h6 class="mb-0 fw-bold text-dark">Account Status</h6>
-                        </div>
-                        {% if student.user.status == 'BLACKLISTED' %}
-                            <span class="badge bg-dark rounded-pill px-3 py-2">Blacklisted</span>
+
+                <div class="card border-0 shadow-sm rounded-3 bg-white">
+                    <div class="card-header bg-white border-bottom px-4 py-3">
+                        <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                            <i class="bi bi-file-earmark-text text-primary"></i> Document
+                        </h6>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if student.resume %}
+                            <p class="text-muted small mb-3">Candidate's uploaded CV/Resume is available for review.</p>
+                            <a href="/{{ student.resume }}" target="_blank" class="btn btn-outline-primary w-100 fw-medium py-2">
+                                <i class="bi bi-box-arrow-up-right me-2"></i> View Resume
+                            </a>
                         {% else %}
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">Active</span>
+                            <div class="text-center py-2">
+                                <i class="bi bi-file-earmark-x text-muted fs-3 mb-2 d-block"></i>
+                                <p class="text-muted small mb-0">No document uploaded</p>
+                            </div>
                         {% endif %}
                     </div>
                 </div>
-                {% endif %}
-                
+
             </div>
             
-            <div class="col-md-8">
+            <div class="col-lg-8 d-flex flex-column gap-4">
                 
-                <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
-                    <div class="card-body p-4 p-md-5">
-                        <h5 class="fw-bold text-dark mb-4 border-bottom pb-3">Personal Details</h5>
-                        
-                        <div class="d-flex flex-column gap-3">
-                            <div class="row align-items-center">
-                                <div class="col-sm-4 text-muted fw-bold small text-uppercase" style="letter-spacing: 0.5px;">Full Name</div>
-                                <div class="col-sm-8 text-dark fw-medium">{{ student.full_name }}</div>
-                            </div>
-                            
-                            <div class="row align-items-center">
-                                <div class="col-sm-4 text-muted fw-bold small text-uppercase" style="letter-spacing: 0.5px;">Email Address</div>
-                                <div class="col-sm-8">
-                                    <a href="mailto:{{ student.user.email }}" class="text-decoration-none fw-medium">{{ student.user.email }}</a>
-                                </div>
-                            </div>
-                            
-                            <div class="row align-items-center">
-                                <div class="col-sm-4 text-muted fw-bold small text-uppercase" style="letter-spacing: 0.5px;">Phone Number</div>
-                                <div class="col-sm-8 text-dark fw-medium">{{ student.Phone or 'Not Provided' }}</div>
-                            </div>
-                            
-                            <div class="row align-items-center">
-                                <div class="col-sm-4 text-muted fw-bold small text-uppercase" style="letter-spacing: 0.5px;">Academic Branch</div>
-                                <div class="col-sm-8 text-dark fw-medium">{{ student.branch }}</div>
-                            </div>
-                            
-                            <div class="row align-items-center mt-2 p-3 bg-light rounded-3">
-                                <div class="col-sm-4 text-muted fw-bold small text-uppercase" style="letter-spacing: 0.5px;">Current CGPA</div>
-                                <div class="col-sm-8 text-primary fw-bold fs-4">{{ student.cgpa }}</div>
-                            </div>
-                        </div>
+                <div class="card border-0 shadow-sm rounded-3 bg-white">
+                    <div class="card-header bg-white border-bottom px-4 py-3 mt-2">
+                        <h4 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+                            <i class="bi bi-person-vcard text-primary"></i> Detailed Information
+                        </h4>
                     </div>
-                </div>
-
-                <div class="card border-0 shadow-sm rounded-4 bg-white">
-                    <div class="card-body p-4">
-                        <div class="d-flex align-items-center gap-2 mb-4">
-                            <i class="bi bi-lightning-charge-fill text-warning fs-5"></i>
-                            <h6 class="mb-0 fw-bold text-dark">Administrative Actions</h6>
+                    <div class="card-body p-4 p-xl-5">
+                        
+                        <div class="detail-row row align-items-center">
+                            <div class="col-sm-4 text-label">Full Name</div>
+                            <div class="col-sm-8 text-dark fs-6">{{ student.full_name }}</div>
                         </div>
                         
-                        <div class="d-flex flex-wrap gap-3">
-                            {% if current_user.role == 'admin' %}
-                                {% if student.user.status == 'BLACKLISTED' %}
-                                    <a href="/admin/restore_student/{{ student.id }}" class="btn btn-outline-success rounded-pill px-4 py-2 fw-bold flex-grow-1">
-                                        <i class="bi bi-arrow-counterclockwise me-2"></i> Restore Account
-                                    </a>
-                                {% else %}
-                                    <a href="/admin/blacklist_student/{{ student.id }}" onclick="return confirm('WARNING: Blacklisting prevents them from applying to future drives. Continue?');" class="btn btn-danger rounded-pill px-4 py-2 fw-bold shadow-sm flex-grow-1">
-                                        <i class="bi bi-slash-circle me-2"></i> Blacklist Student
-                                    </a>
-                                {% endif %}
+                        <div class="detail-row row align-items-center">
+                            <div class="col-sm-4 text-label">Email Address</div>
+                            <div class="col-sm-8">
+                                <a href="mailto:{{ student.user.email }}" class="text-decoration-none fs-6">{{ student.user.email }}</a>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-row row align-items-center">
+                            <div class="col-sm-4 text-label">Phone Number</div>
+                            <div class="col-sm-8 text-dark fs-6">{{ student.Phone or 'Not Provided' }}</div>
+                        </div>
+                        
+                        <div class="detail-row row align-items-center">
+                            <div class="col-sm-4 text-label">Academic Branch</div>
+                            <div class="col-sm-8 text-dark fs-6">{{ student.branch }}</div>
+                        </div>
+                        
+                        <div class="row align-items-center">
+                            <div class="col-sm-4 text-label">Current CGPA</div>
+                            <div class="col-sm-8">
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fs-5 px-3 py-2">
+                                    {{ student.cgpa }}
+                                </span>
+                            </div>
+                        </div>
+
+
+                        {% if current_user.role in ['admin', 'company'] %}
+                            <div class="d-flex flex-wrap gap-3 justify-content-end mt-5 pt-4 ">
                                 
-                            {% elif current_user.role == 'company' %}
-                                <a href="/company/update_application/{{ app_id }}/REJECTED" class="btn btn-outline-danger rounded-pill px-4 py-2 fw-bold flex-grow-1">
-                                    <i class="bi bi-x-lg me-2"></i> Reject Candidate
-                                </a>
-                                <a href="/company/update_application/{{ app_id }}/SHORTLISTED" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm flex-grow-1">
-                                    <i class="bi bi-check-lg me-2"></i> Shortlist Candidate
-                                </a>
-                            {% endif %}
-                        </div>
+                                {% if current_user.role == 'admin' %}
+                                    {% if student.status == 'BLACKLISTED' %}
+                                        <a href="/admin/reactivate_student/{{ student.id }}" class="btn btn-success fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-arrow-counterclockwise me-2"></i> Reactivate Account
+                                        </a>
+                                    {% else %}
+                                        <a href="/admin/blacklist_student/{{ student.id }}" onclick="return confirm('WARNING: Blacklisting prevents them from applying to future drives. Continue?');" class="btn btn-outline-danger fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-slash-circle me-2"></i> Blacklist Student
+                                        </a>
+                                    {% endif %}
+                                
+                                {% elif current_user.role == 'company' and app_status %}
+                                    
+                                    {% if app_status == 'APPLIED' %}
+                                        <a href="/company/update_application/{{ app_id }}/SHORTLISTED" class="btn btn-success fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-check-circle me-2"></i> Shortlist Candidate
+                                        </a>
+                                        <a href="/company/update_application/{{ app_id }}/REJECTED" class="btn btn-outline-danger fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-x-circle me-2"></i> Reject Candidate
+                                        </a>
+                                        
+                                    {% elif app_status == 'SHORTLISTED' %}
+                                        <a href="/company/update_application/{{ app_id }}/INTERVIEW" class="btn btn-primary fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-mic me-2"></i> Schedule Interview
+                                        </a>
+                                        <a href="/company/update_application/{{ app_id }}/REJECTED" class="btn btn-outline-danger fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-x-circle me-2"></i> Reject Candidate
+                                        </a>
+                                        
+                                    {% elif app_status == 'INTERVIEW' %}
+                                        <a href="/company/update_application/{{ app_id }}/OFFERED" class="btn btn-success fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-trophy me-2"></i> Send Job Offer
+                                        </a>
+                                        <a href="/company/update_application/{{ app_id }}/REJECTED" class="btn btn-outline-danger fw-bold px-4 py-2 shadow-sm rounded-3">
+                                            <i class="bi bi-x-circle me-2"></i> Reject Candidate
+                                        </a>
+                                        
+                                    {% elif app_status == 'OFFERED' %}
+                                        <span class="badge bg-warning bg-opacity-10 text-dark border border-warning border-opacity-50 fs-6 px-4 py-3 shadow-sm rounded-3">
+                                            <i class="bi bi-hourglass-split me-2"></i> Student hasn't responded yet
+                                        </span>
+                                        
+                                    {% elif app_status == 'ACCEPTED' %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-50 fs-6 px-4 py-3 shadow-sm rounded-3">
+                                            <i class="bi bi-check-circle-fill me-2"></i> Student accepted the offer!
+                                        </span>
+                                        
+                                    {% elif app_status == 'DECLINED' %}
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-50 fs-6 px-4 py-3 shadow-sm rounded-3">
+                                            <i class="bi bi-dash-circle me-2"></i> Student declined the offer
+                                        </span>
+                                        
+                                    {% elif app_status == 'REJECTED' %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-50 fs-6 px-4 py-3 shadow-sm rounded-3">
+                                            <i class="bi bi-x-circle-fill me-2"></i> Candidate Rejected
+                                        </span>
+                                        
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
                     </div>
                 </div>
-
+        
+                
             </div>
         </div>
-
+        {% if current_user.role == 'admin' %}
+            <div class="card border-0 mt-4 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-dark py-3">
+                    <h6 class="mb-0 fw-bold text-white"><i class="bi bi-list-check me-2"></i>Applied Drives History</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr class="small text-muted fw-bold">
+                                <th class="ps-4 py-3">DRIVE DETAILS</th>
+                                <th class="py-3">DRIVE STATUS</th>
+                                <th class="py-3">CANDIDATE STATUS</th>
+                                <th class="text-end pe-4 py-3">VIEW</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr class="border-bottom">
+                                <td class="ps-4 py-3">
+                                    <div class="fw-bold text-dark">{{ app.job.job_title }}</div>
+                                    <div class="text-muted small">{{ app.job.company.company_name }}</div>
+                                </td>
+                                <td class="py-3">
+                                    {% if app.job.company.status == 'BLACKLISTED' %}
+                                        <span class="badge bg-dark rounded-pill">Canceled</span>
+                                    {% elif app.job.status == 'SUSPENDED' %}
+                                        <span class="badge bg-warning text-dark rounded-pill">Suspended</span>
+                                    {% elif app.job.status == 'CLOSED' or (app.job.last_date and app.job.last_date < now) %}
+                                        <span class="badge bg-secondary rounded-pill">Ended</span>
+                                    {% else %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">Active Drive</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3">
+                                    <span class="fw-bold 
+                                        {% if app.status in ['OFFERED', 'ACCEPTED'] %}text-success
+                                        {% elif app.status == 'REJECTED' %}text-danger
+                                        {% elif app.status == 'SHORTLISTED' %}text-info
+                                        {% else %}text-muted{% endif %}">
+                                        {% if app.status == 'ACCEPTED' %}
+                                            <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> PLACED</span>
+                                        {% else %}
+                                            {{ app.status | title }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4 py-3">
+                                    <a href="/admin/drive_analytics/{{ app.job.id }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">View Analytics</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if not applications %}
+                        <div class="text-center py-5 text-muted fst-italic">This student has not applied to any drives yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
     </div>
-    
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

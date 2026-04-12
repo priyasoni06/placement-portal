@@ -10,7 +10,7 @@ class User(db.Model, UserMixin):
     role= db.Column(db.String(50), nullable=False)
 
     #Relationships 
-    # uselist= False means "One user has only one student profile"
+    
     admin_profile = db.relationship('Admin', backref='user', uselist=False)
     student_profile= db.relationship('Student', backref='user', uselist=False)
     company_profile= db.relationship('Company', backref='user', uselist=False)
@@ -18,7 +18,7 @@ class User(db.Model, UserMixin):
 class Admin(db.Model):
     id = db.Column(db.Integer(), primary_key=True)
     user_id= db.Column(db.Integer(), db.ForeignKey('user.id'), nullable=False)
-    ## Add a column for admin to make announcements, and seperate it for students and company
+   
     full_name= db.Column(db.String(150), default= 'Administration')
     created_at= db.Column(db.DateTime(), default= datetime.now(timezone.utc))
 
@@ -28,16 +28,15 @@ class Student(db.Model):
 
     # This Foreign Key links the profile to the Login Table
     user_id= db.Column(db.Integer(), db.ForeignKey('user.id'), nullable=False)
-    full_name= db.Column(db.String(150), nullable=False) # should we go with first name and last name instead....?
+    full_name= db.Column(db.String(150), nullable=False)
     roll_no = db.Column(db.String(50), nullable=True, unique=True) 
     branch= db.Column(db.String(50), nullable= False)
     cgpa= db.Column(db.Float(), nullable=False)
-    Semester= db.Column(db.Integer(), nullable=False) # may change it t o the string(20)
+    Semester= db.Column(db.Integer(), nullable=False) 
     Phone= db.Column(db.Integer(), nullable=False)
-    resume= db.Column(db.String(200), nullable=False) # if given time than also track resume_upload time
+    resume= db.Column(db.String(200), nullable=False) 
     resume_updated_at = db.Column(db.DateTime(), default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
 
-    ## profile_pic = db.Column(db.String(255), nullable=True)
     status = db.Column(db.String(), default='ACTIVE', nullable= False)
     is_placed = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime(), default= datetime.now(timezone.utc))
@@ -108,12 +107,5 @@ class Placement(db.Model):
     id = db.Column(db.Integer(), primary_key= True)
     application_id = db.Column(db.Integer(), db.ForeignKey('application.id'), nullable= False)
     package = db.Column(db.String(100))
-    joining_date = db.Column(db.DateTime(), default = lambda: datetime.now(timezone.utc))
-    ## add if a student is placed or not, to admin_student too
-
-# class Announcement(db.Model):
-#     id = db.Column(db.Integer(), primary_key=True)
-#     title = db.Column(db.String(200), nullable=False)
-#     message = db.Column(db.Text, nullable=False)
-#     target_audience = db.Column(db.String(50), default='ALL') # 'STUDENTS', 'COMPANIES', or 'ALL'
-#     created_at = db.Column(db.DateTime(), default=datetime.now(timezone.utc))
+    placed_on = db.Column(db.DateTime(), default = lambda: datetime.now(timezone.utc))
+    #change the name to placed_on

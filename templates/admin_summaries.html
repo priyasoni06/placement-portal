@@ -45,7 +45,9 @@
                     <canvas id="companyChart" 
                             data-appr="{{ comp_approved }}" 
                             data-pend="{{ comp_pending }}" 
-                            data-black="{{ comp_blacklisted }}"></canvas>
+                            data-black="{{ comp_blacklisted }}"
+                            data-reject="{{ comp_rejected }}">
+                        </canvas>
                 </div>
             </div>
         </div>
@@ -60,7 +62,8 @@
                             data-act="{{ drive_active }}" 
                             data-pend="{{ drive_pending }}" 
                             data-clos="{{ drive_closed }}"
-                            data-susp="{{ drive_canceled }}"></canvas>
+                            data-susp="{{ drive_canceled }}">
+                        </canvas>
                 </div>
             </div>
         </div>
@@ -121,14 +124,15 @@
     new Chart(compCanvas.getContext('2d'), {
         type: 'pie',
         data: {
-            labels: ['Approved', 'Pending', 'Blacklisted'],
+            labels: ['Approved', 'Pending', 'Blacklisted', 'Rejected'],
             datasets: [{
                 data: [
                     parseInt(compCanvas.dataset.appr) || 0, 
                     parseInt(compCanvas.dataset.pend) || 0, 
-                    parseInt(compCanvas.dataset.black) || 0
+                    parseInt(compCanvas.dataset.black) || 0,
+                    parseInt(compCanvas.dataset.reject) || 0
                 ],
-                backgroundColor: ['#198754', '#ffc107', '#212529'], // Green, Yellow, Black
+                backgroundColor: ['#198754', '#ffc107', '#212529', '#dc3545'], // Green, Yellow, Black
                 borderWidth: 2, hoverOffset: 4
             }]
         },
@@ -144,7 +148,7 @@
         type: 'doughnut',
         data: {
             // THE FIX: Renamed the labels to include Canceled
-            labels: ['Live/Active', 'Pending', 'Closed/Paused', 'Canceled (Blacklisted)'],
+            labels: ['Live/Active', 'Pending', 'Closed/Paused/Rejected', 'Canceled (Suspended)'],
             datasets: [{
                 data: [
                     parseInt(driveCanvas.dataset.act) || 0, 

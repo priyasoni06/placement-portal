@@ -46,14 +46,26 @@
 
                 <div class="col-md-6 d-flex flex-column ps-md-4 mt-4 mt-md-0">
                     <div class="text-center mt-0 mb-2">
-                        <div class="text-muted fw-bold small mb-2">TOTAL APPLICATIONS RECEIVED</div>
-                        <h1 class="display-1 fw-bold text-primary mb-0" style="line-height: 1;">{{ applications | length }}</h1>
-                        <div class="text-muted mt-2">
-                            Status: 
-                            <span class="fw-bold {% if drive.status == 'APPROVED' %}text-success{% else %}text-secondary{% endif %}">
-                                {{ drive.status }}
-                            </span>
-                        </div>
+                        <div class="text-muted small fw-bold mb-1 text-uppercase">Total Applications Received</div>
+                        <h1 class="display-3 fw-bold text-primary mb-2">{{ applications | length }}</h1>
+                        
+                        {% if drive.company.status == 'BLACKLISTED' %}
+                            <div class="badge bg-dark text-white rounded-pill px-4 py-2 fs-6 shadow-sm border border-secondary">
+                                <i class="bi bi-slash-circle text-danger me-2"></i>Company Blacklisted (Drive Disabled)
+                            </div>
+                        {% elif drive.status == 'APPROVED' %}
+                            <div class="badge bg-success bg-opacity-10 text-success rounded-pill px-4 py-2 fs-6 shadow-sm border border-success border-opacity-25">
+                                Status: ACTIVE
+                            </div>
+                        {% elif drive.status == 'SUSPENDED' %}
+                            <div class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-4 py-2 fs-6 shadow-sm border border-warning border-opacity-25">
+                                Status: SUSPENDED
+                            </div>
+                        {% else %}
+                            <div class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-4 py-2 fs-6 shadow-sm border border-secondary border-opacity-25">
+                                Status: {{ drive.status | title }}
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div> 
@@ -115,6 +127,12 @@
                                 <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill"><i class="bi bi-trophy-fill me-1"></i> Offered</span>
                             {% elif app.status == 'REJECTED' %}
                                 <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill">Rejected</span>
+                            {% elif app.status == 'ACCEPTED' %}
+                                <span class="badge bg-success text-white rounded-pill px-3 py-1 shadow-sm"><i class="bi bi-check-circle-fill me-1"></i>PLACED</span>
+                            {% elif app.status == 'DECLINED' %}
+                                <span class="badge bg-secondary text-white rounded-pill px-3 py-1 shadow-sm"><i class="bi bi-x-circle-fill me-1"></i>REJECTED OFFER</span>
+                            {% else %}
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-2 rounded-pill">{{ app.status }}</span>
                             {% endif %}
                         </td>
                         <td class="text-end pe-4 py-3">

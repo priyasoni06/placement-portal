@@ -21,23 +21,28 @@
         }
         
         .card:hover {
-            transform: translateY(-5px); /* can try -3px */
+            transform: translateY(-5px); 
             box-shadow: 0 12px 24px rgba(0,0,0,0.08);
         }
         
-        /* Mobile fixes */
-        /* @media (max-width: 991px) {
-            .sidebar { transform: translateX(-100%); position: fixed; z-index: 1050; transition: transform 0.3s ease-in-out; }
-            .sidebar.show { transform: translateX(0); }
-            .main-content { margin-left: 0; }
-        } */
+        /* Mobile fixes - Updated to naturally stack the sidebar! */
+        @media (max-width: 768px) {
+            body { flex-direction: column !important; }
+            .sidebar { 
+                position: static !important; 
+                width: 100% !important; 
+                min-height: auto !important; 
+                border-right: none !important; 
+                border-bottom: 1px solid #e9ecef;
+            }
+            .main-content { margin-left: 0 !important; }
+        }
     </style>
 </head>
 <body class="d-flex">
 
     <div class="sidebar position-fixed d-flex flex-column py-4 px-3 shadow-sm ">
-        <a href="/company/dashboard" class="text-decoration-none text-dark d-flex align-items-center mb-4 px-2"> <!-- border-0 border-bottom border-secondary-->
-            <span class="fs-4 fw-bold">Company Portal</span>
+        <a href="/company/dashboard" class="text-decoration-none text-dark d-flex align-items-center mb-4 px-2"> <span class="fs-4 fw-bold">Company Portal</span>
         </a>
 
         <ul class="nav flex-column mb-auto">
@@ -46,11 +51,6 @@
                     <i class="bi bi-grid-1x2"></i> Dashboard
                 </a>
             </li>
-            <!-- <li class="nav-item">
-                <a href="/company/post-job" class="nav-link {% if active_page == 'post_job' %}active{% endif %}">
-                    <i class="bi bi-plus-square"></i> Create Drive
-                </a>
-            </li> -->
             <li class="nav-item">
                 <a href="/company/drives" class="nav-link {% if active_page == 'manage_drives' %}active{% endif %}">
                     <i class="bi bi-briefcase"></i> Manage Drives
@@ -62,8 +62,8 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="/company/history" class="nav-link {% if active_page == 'history' %}active{% endif %}">
-                    <i class="bi bi-person"></i> Placement History
+                <a href="/company/summaries" class="nav-link {% if active_page == 'summary' %}active{% endif %}">
+                    <i class="bi bi-bar-chart"></i> Placement Summary
                 </a>
             </li>
         </ul>

@@ -1,33 +1,33 @@
 from flask import Flask, request, render_template, flash, redirect, url_for, jsonify
 from flask import current_app as app
 from .models import *
-# ---------Security----------------------
+# --------- Security ---------
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.utils import secure_filename 
 from werkzeug.security import generate_password_hash, check_password_hash
 from application.functions import *
 
-import random # using in Apis
-import os # for resume files saving
+import random # Used in API mock data generation
+import os # Used for secure file operations
 from sqlalchemy import or_
 
-app.config["SECRET_KEY"] = "8f42a7305491794b8b5f74c456b8500a" ## to use "flash" funct. cause it uses cookies and session
+app.config["SECRET_KEY"] = "8f42a7305491794b8b5f74c456b8500a"
 
-# --- GLOBAL SECURITY CHECKPOINT ---
+# --- Global Security Middleware ---
 @app.before_request
 def enforce_blacklist():
     # Only check users who are currently logged in
     if current_user.is_authenticated:
         
-        # 1. Catch Blacklisted Companies
+        # 1. Restrict Blacklisted Companies
         if current_user.role == 'company' and current_user.company_profile.status == 'BLACKLISTED':
-            logout_user() # Destroy their session cookie!
+            logout_user() # Invalidate session
             flash("Your company account has been Blacklisted by the Admin.", "danger")
             return redirect("/login")
             
-        # 2. Catch Blacklisted Students (Bonus upgrade for your student security!)
+        # 2. Restrict Blacklisted Students
         if current_user.role == 'student' and current_user.student_profile.status == 'BLACKLISTED':
-            logout_user() 
+            logout_user() # Invalidate session
             flash("Your account has been Blacklisted. Please contact Admin.", "danger")
             return redirect("/login")
 
@@ -42,22 +42,21 @@ def login():
         pwd= request.form.get("pwd")
         this_user= User.query.filter_by(email= email).first()
         if this_user:
-            # if this_user.password == pwd:
-            if check_password_hash(this_user.password, pwd): # HAshing
-                #------ Start SESSION -----
-                login_user(this_user) # Here is a cookie (Key Card) for browser"
+            if check_password_hash(this_user.password, pwd): # Verify password hash
+                # --- Initialize Session ---
+                login_user(this_user) 
                 if this_user.role == "admin":
                     return redirect(url_for("admin_dash"))
                 if this_user.role == "student":
                     if this_user.student_profile.status == 'BLACKLISTED':
-                        logout_user() # Kick them out
+                        logout_user() 
                         flash("Your account has been Blacklisted. Please contact Admin.", "danger")
                         return redirect(url_for("login"))
                     return redirect(url_for("stud_dash"))
                 if this_user.role == "company":
                     if this_user.company_profile.status=="PENDING":
                         flash("Awaiting admin approval", "warning")
-                        return render_template(url_for("login"))
+                        return redirect(url_for("login"))
                     if this_user.company_profile.status=="REJECTED":
                         flash("your request has been Rejected. Please contact the admin.", "danger")
                         return redirect(url_for("homepage"))
@@ -76,11 +75,9 @@ def login():
             return redirect(url_for("homepage"))
     return render_template("login.html")
 
-# DO MUST NAME AND ALL ENTRIES TO FILL (EXCEPT RESUME)
 @app.route("/register_student", methods= ["GET", "POST"])
 def stud_register():
     if request.method== "POST":
-        # flash("Use student mail for registeration")
         roll_no = request.form.get("roll_no")
         username= request.form["username"]
         email= request.form["email"]
@@ -88,7 +85,6 @@ def stud_register():
         branch= request.form["branch"]
         cgpa= request.form["cgpa"]
         sem= request.form["sem"]
-        # Restrict the phone no. to 10
         phone= request.form["phone"]
         resume= request.files.get("resume")
 
@@ -101,7 +97,7 @@ def stud_register():
             flash("This account already exists!, Please login", "info")
             return redirect("/login")
         else:
-            # ------------- Resume Handling ----------------------------------
+            # --- Resume Upload Handling ---
             if resume and resume.filename:
                 filename= secure_filename(resume.filename)
                 upload_path = os.path.join("static/uploads/resume", filename)
@@ -140,12 +136,12 @@ def comp_register():
            return redirect("/register_company")
         else:
             hashed_pwd = generate_password_hash(pwd)
-            new_user= User(email=email, password=hashed_pwd, role='company') # to use pwd_hash= generate_passwprd_hash(pwd)
+            new_user= User(email=email, password=hashed_pwd, role='company') 
             new_company= Company(company_name=company_name, website=url, hr_contact=contact, location=location, industry=industry, about_company= info, user= new_user, hr_name = hr_name)
             db.session.add(new_company)
             db.session.commit()
             flash("Registration successful! Please wait for Admin approval.", "success")
-            return redirect(url_for("homepage"))# or should i add another page for company till they can know there status for registeration, if its approved by the admin or not?
+            return redirect(url_for("homepage"))
     return render_template("register_company.html")
 
 @app.route("/logout")
@@ -157,71 +153,59 @@ def logout():
 
 
 @app.route("/admin/dashboard")
-@login_required # even before admin_dash run, it checks if the user is logged in or not
+@login_required
+@role_required('admin')
 @no_cache
 def admin_dash():
-    if current_user.role != 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-    # getting the id directly frm the session
+    # Retrieve admin profile from current session
     admin= current_user.admin_profile
    
-    # it replaces this admin = Admin.query.filter_by(user_id=user_id).first()
     
-    # ------------- Clean Counts (For cards)----------------------------------------------
+    # --- Dashboard Metrics ---
     total_students = Student.query.filter_by(status="ACTIVE").count()
     total_companies= Company.query.filter_by(is_active=True).count()
 
-    # Jobs: Only count Approved jobs that haven't expired yet
     active_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= datetime.now()).count() 
 
-    # Applications: (Optional) Maybe only count applications for active jobs?
     total_apps= Application.query.count()
 
-    # ------------- separate numbers for the warnings in cards------------------------------------------
     pending_comp = Company.query.filter_by(status='PENDING').count()
     pending_jobs = Job.query.filter_by(status='PENDING').count()
 
 
-    # ---------------------Table Data-----------------------------
+    # Table Data Variables
     comp_req= Company.query.filter_by(status="PENDING").all()
     job_req= Job.query.filter_by(status="PENDING").all()
     return render_template(
         "admin_dash.html", 
         admin=admin, 
         
-        # The Big Numbers
+        # Aggregate Counts
         total_students=total_students,
         total_companies=total_companies,
         active_jobs=active_jobs,
         total_apps=total_apps,
 
-        # The Warning Badges
+        # Pending Approvals
         pending_comp=pending_comp,
         pending_jobs=pending_jobs,
 
-        # The Table Lists
+        # Recent Requests
         comp_req=comp_req,
         job_req=job_req,
         active_page = 'admin_dash'
     )
 
 
-
 @app.route("/admin/companies")
 @login_required
+@role_required('admin')
 @no_cache
 def admin_companies():
-    
-    if current_user.role!= 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-    
     search_query = request.args.get('search', '')
     status = request.args.get('status','')
     joined_after = request.args.get('joined_after', '')
 
-    ## AFTER WE ADD THE COLUMN IN MODEL
     industry = request.args.get('industry', '')
     location = request.args.get('location', '')
     
@@ -234,12 +218,13 @@ def admin_companies():
     if location:
         query = query.filter(Company.industry.ilike(f'%{location}%'))
 
-    if joined_after: #string → parse → time
+    if joined_after: 
         try: 
+            # Parse string to datetime object
             date_obj = datetime.strptime(joined_after, '%Y-%m-%d')
             query = query.filter(Company.created_at >= date_obj)
         except ValueError:
-            pass ## should raise an error for invalid search......
+            pass # TODO: Implement error handling for invalid date formats
     if search_query:
         query = query.join(User).filter(
             db.or_(
@@ -263,44 +248,35 @@ def admin_companies():
 
 @app.route("/admin/company_details/<int:company_id>")
 @login_required
+@role_required('admin')
 def admin_view_company(company_id):
-    if current_user.role != 'admin':
-        return redirect("/homepage")
-        
     company = Company.query.get_or_404(company_id)
     return render_template("as_company_details.html", company=company)
 
 @app.route("/approve/company/<int:company_id>")
 @login_required
+@role_required('admin')
 def approve_comp(company_id):
-    if current_user.role!='admin':
-        flash("Unauthorized", "danger")
-        return redirect('/login')
     company = Company.query.get_or_404(company_id)
     company.status = 'APPROVED'
     db.session.commit()
     flash(f"{company.company_name} has been approved!", 'success')
-    return redirect(f"/admin/companies")
+    return redirect(request.referrer or "/admin/companies")
 
 @app.route("/reject/company/<int:company_id>")
 @login_required
+@role_required('admin')
 def reject_comp(company_id):
-    if current_user.role!='admin':
-        flash("Unauthorized", "danger")
-        return redirect('/login')
     company = Company.query.get_or_404(company_id)
     company.status = 'REJECTED'
     db.session.commit()
     flash(f"{company.company_name} has been rejected!", 'danger')
-    return redirect(f"/admin/companies")
+    return redirect(request.referrer or "/admin/companies")
 
 @app.route("/admin/blacklist_company/<int:company_id>")
 @login_required
+@role_required('admin')
 def blacklist_company(company_id):
-    if current_user.role != 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-        
     company = Company.query.get_or_404(company_id)
     
     company.status = 'BLACKLISTED'
@@ -309,65 +285,41 @@ def blacklist_company(company_id):
     flash(f"{company.company_name} has been officially blacklisted.", "danger")
     return redirect("/admin/companies")
 
-# @app.route("/admin/reactivate_company/<int:company_id>")
-# @login_required
-# def reactivate_company(company_id):
-#     if current_user.role != 'admin':
-#         flash("Access Denied", "danger")
-#         return redirect("/homepage")
-        
-#     company = Company.query.get_or_404(company_id)
-#     company.status = 'APPROVED'
-#     db.session.commit()
-    
-#     flash(f"{company.company_name} has been reactivated and can log in.", "success")
-#     return redirect("/admin/companies")
 
 @app.route("/approve/drive/<int:drive_id>")
 @login_required
+@role_required('admin')
 def approve_drive(drive_id):
-    if current_user.role!= "admin":
-        flash("Unauthorized", "danger")
-        return redirect('/login')
     drive = Job.query.get_or_404(drive_id) 
     drive.status = 'APPROVED'
     db.session.commit()
     flash(f"{drive.job_title} job posting from {drive.company.company_name} has been approved!", 'success')
-    return redirect('/admin/dashboard')
+    return redirect(request.referrer or "/admin/dashboard")
 
 @app.route("/reject/drive/<int:drive_id>")
 @login_required
+@role_required('admin')
 def reject_drive(drive_id):
-    if current_user.role!= "admin":
-        flash("Unauthorized", "danger")
-        return redirect('/login')
     drive = Job.query.get_or_404(drive_id) 
     drive.status = 'REJECTED'
     db.session.commit()
     flash(f"{drive.job_title} job posting from {drive.company.company_name} has been rejected!", 'danger')
-    return redirect('/admin/dashboard')
+    return redirect(request.referrer or "/admin/dashboard")
 
 @app.route("/admin/drive_details/<int:drive_id>")
 @login_required
+@role_required('admin')
 @no_cache
 def admin_drive_details(drive_id):
-    if current_user.role != 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-        
     drive = Job.query.get_or_404(drive_id)
     
     return render_template("company_drive_details.html", now=datetime.now(),drive=drive, back_url='/admin/manage_drives')
 
 @app.route("/admin/students")
 @login_required
+@role_required('admin')
 @no_cache
 def admin_students():
-    # Security Check
-    if current_user.role!= 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-    
     search_query = request.args.get('search', '')
     dept_filter = request.args.get('dept', '')
     account_status = request.args.get('status', '')
@@ -384,7 +336,7 @@ def admin_students():
     if search_query:
         query = query.join(User).filter(
             db.or_(
-                Student.full_name.ilike(f'%{search_query}%'), #-----chech out when we change the student model------------------>
+                Student.full_name.ilike(f'%{search_query}%'),
                 User.email.ilike(f'%{search_query}%'),
                 Student.branch.ilike(f'%{search_query}%')
             )
@@ -401,22 +353,22 @@ def admin_students():
 
 @app.route("/admin/student_profile/<int:student_id>")
 @login_required
+@role_required('admin')
 def admin_view_student(student_id):
-    if current_user.role != "admin":
-        return redirect("/homepage")
-        
     student = Student.query.get_or_404(student_id)
-    
+
+    # Fetch application history for the student
+    # Join with Job and Company models to access related status fields
+    applications = Application.query.filter_by(student_id=student.id).join(Job).order_by(Application.date_applied.desc()).all()
     return render_template("student_details.html", 
-                           student=student)
+                           student=student,
+                           applications=applications,
+                           now=datetime.now())
 
 @app.route("/admin/blacklist_student/<int:student_id>")
 @login_required
+@role_required('admin')
 def blacklist_student(student_id):
-    if current_user.role != 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-        
     student = Student.query.get_or_404(student_id)
     
     student.status = 'BLACKLISTED'
@@ -427,11 +379,8 @@ def blacklist_student(student_id):
 
 @app.route("/admin/reactivate_student/<int:student_id>")
 @login_required
+@role_required('admin')
 def reactivate_student(student_id):
-    if current_user.role != 'admin':
-        flash("Access Denied", "danger")
-        return redirect("/homepage")
-        
     student = Student.query.get_or_404(student_id)
     
     student.status = 'ACTIVE'
@@ -442,16 +391,14 @@ def reactivate_student(student_id):
 
 @app.route("/admin/manage_drives")
 @login_required
+@role_required('admin')
 @no_cache
 def manage_drives():
-    if current_user.role != 'admin':
-        return redirect("/homepage")
-        
     search_query = request.args.get('q', '')
     status_filter = request.args.get('status', '')
     
-    # We only want to show APPROVED or CLOSED drives here (Pending ones are on the dashboard)
-    # THE FIX: Join the Company table and explicitly exclude Blacklisted companies!
+    # Display only approved, closed, suspended, or rejected drives
+    # Exclude drives associated with blacklisted companies
     query = Job.query.join(Company).filter(
         Job.status.in_(['APPROVED', 'CLOSED', 'SUSPENDED', 'REJECTED']),
         Company.status != 'BLACKLISTED'
@@ -469,7 +416,7 @@ def manage_drives():
         )
         
     drives = query.order_by(Job.created_at.desc()).all()
-    current_time = datetime.now() # Using local naive time to avoid crashes
+    current_time = datetime.now() # Use local time for deadline comparisons
     
     return render_template("admin_manage_drives.html", 
                            drives=drives, 
@@ -480,10 +427,8 @@ def manage_drives():
 
 @app.route("/admin/drive_analytics/<int:drive_id>")
 @login_required
+@role_required('admin')
 def drive_analytics(drive_id):
-    if current_user.role != 'admin':
-        return redirect("/homepage")
-        
     drive = Job.query.get_or_404(drive_id)
     # Fetch all applications for this specific drive
     applications = Application.query.filter_by(job_id=drive_id).order_by(Application.date_applied.desc()).all()
@@ -492,10 +437,8 @@ def drive_analytics(drive_id):
 
 @app.route("/admin/suspend_drive/<int:drive_id>")
 @login_required
+@role_required('admin')
 def suspend_drive(drive_id):
-    if current_user.role != 'admin':
-        return redirect("/homepage")
-       
     drive = Job.query.get_or_404(drive_id)
     drive.status = 'SUSPENDED' 
     db.session.commit()
@@ -506,31 +449,75 @@ def suspend_drive(drive_id):
 @login_required
 @role_required('admin')
 def resume_drive(drive_id):
-       
     drive = Job.query.get_or_404(drive_id)
     drive.status = 'APPROVED' 
     db.session.commit()
     flash(f"Drive '{drive.job_title}' has been resumed and is active.", "success")
     return redirect("/admin/manage_drives")
 
+##--------CHARTS AND SUMMARIES----------->>
 @app.route("/admin/summaries")
 @login_required
+@role_required('admin')
 def admin_summaries():
-    if current_user.role != 'admin':
-        return redirect("/homepage")
+    # --- 1. Pipeline Analytics (FIXED LOGIC) ---
+    # Only count jobs that are actually live or successfully completed
+    valid_job_statuses = ['APPROVED', 'CLOSED']
+    
+    total_postings = Job.query.join(Company).filter(
+        Job.status.in_(valid_job_statuses),
+        Company.status != 'BLACKLISTED'
+    ).count()
+    
+    total_applications = Application.query.join(Job).join(Company).filter(
+        Job.status.in_(valid_job_statuses),
+        Company.status != 'BLACKLISTED'
+    ).count()
+    
+    total_placements = Application.query.join(Job).join(Company).filter(
+        Application.status.in_(['OFFERED', 'ACCEPTED']), # Both count as a placement!
+        Job.status.in_(valid_job_statuses),
+        Company.status != 'BLACKLISTED'
+    ).count()
 
-    # --- DATA FOR CHART ---
-    total_postings = Job.query.count()
-    total_applications = Application.query.count()
-    total_placements = Application.query.filter_by(status='OFFERED').count()
+    # --- 2. Student Placement Data ---
+    placed_students = Student.query.filter_by(is_placed=True).count()
+    unplaced_students = Student.query.filter_by(is_placed=False).count()
+
+    # --- 3. Company Status Data (ADDED REJECTED) ---
+    comp_approved = Company.query.filter_by(status='APPROVED').count()
+    comp_pending = Company.query.filter_by(status='PENDING').count()
+    comp_blacklisted = Company.query.filter_by(status='BLACKLISTED').count()
+    comp_rejected = Company.query.filter_by(status='REJECTED').count() # <-- NEW
+
+    # --- 4. Drive Status Data ---
+    drive_active = Job.query.join(Company).filter(Job.status == 'APPROVED', Company.status != 'BLACKLISTED').count()
+    drive_pending = Job.query.join(Company).filter(Job.status == 'PENDING', Company.status != 'BLACKLISTED').count()
+    drive_closed = Job.query.join(Company).filter(Job.status.in_(['CLOSED', 'SUSPENDED', 'REJECTED']), Company.status != 'BLACKLISTED').count()
+    drive_canceled = Job.query.join(Company).filter(Company.status == 'BLACKLISTED').count()
 
     return render_template(
         "admin_summaries.html",
         total_postings=total_postings,
         total_applications=total_applications,
         total_placements=total_placements,
+        
+        placed_students=placed_students,
+        unplaced_students=unplaced_students,
+        
+        comp_approved=comp_approved,
+        comp_pending=comp_pending,
+        comp_blacklisted=comp_blacklisted,
+        comp_rejected=comp_rejected, # <-- NEW
+        
+        drive_active=drive_active,
+        drive_pending=drive_pending,
+        drive_closed=drive_closed,
+        drive_canceled=drive_canceled,
+        
         active_page='admin_summaries'
     )
+
 ## <-----------------------------Student dash------------------------------------------------------------------>
 
 @app.route("/student/dashboard")
@@ -545,19 +532,21 @@ def stud_dash():
     if not current_user.student_profile.status:
         flash("Account Deactivated, Please contact the admin", "danger")
         return redirect("/homepage")
-    ## <--------Dashboard_stats--------------------------------------------------------------------->
+        
+    # --- Dashboard Statistics ---
     student = current_user.student_profile
     applied_count = Application.query.filter_by(student_id=student.id).count()
-    total_drives = Job.query.filter_by(status='APPROVED').count() # Count all globally approved jobs
+    total_drives = Job.query.filter_by(status='APPROVED').count() 
 
-    ## <------------checking for offers and others----------------------------------------------------------------->
-    offers = Application.query.filter_by(student_id=student.id, status='OFFERED').all() # or maybe choose SELECTED..?
+    # --- Application Status Checks ---
+    offers = Application.query.filter_by(student_id=student.id, status='OFFERED').all() 
     shortlisted_apps = Application.query.filter(
         Application.student_id == student.id,
         Application.status.in_(['SHORTLISTED', 'INTERVIEW'])
     ).all()
     current_time = datetime.now()
-    latest_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= current_time).order_by(Job.created_at.desc()).limit(2).all() # --- 3. Latest Drives Feed ---
+    # Fetch latest active drives
+    latest_jobs = Job.query.filter(Job.status == 'APPROVED', Job.last_date >= current_time).order_by(Job.created_at.desc()).limit(2).all() 
     return render_template("student_dash.html", 
                            student=student, 
                            applied_count=applied_count, 
@@ -571,7 +560,6 @@ def stud_dash():
 @login_required
 @role_required('student')  
 def student_view_company(company_id):
-        
     company = Company.query.get_or_404(company_id)
     
     return render_template("student_company_details.html", 
@@ -581,10 +569,8 @@ def student_view_company(company_id):
 
 @app.route("/student/drives")
 @login_required
+@role_required('student')
 def drives():
-    if current_user.role != "student":
-        return redirect("/homepage")
-
     student = current_user.student_profile
     
     search_query = request.args.get('search', '')
@@ -592,7 +578,7 @@ def drives():
 
     query = Job.query.join(Company)
 
-    # THE FIX: Instantly hide jobs from blacklisted companies from students!
+    # Exclude postings from blacklisted companies
     query = query.filter(Company.status != 'BLACKLISTED')
 
     current_time = datetime.now()
@@ -601,11 +587,11 @@ def drives():
         query = query.filter(Job.status == "APPROVED", Job.last_date >= current_time)
     elif status_filter == 'SUSPENDED':
         query = query.filter(
-                db.and_(Job.status == 'SUSPENDED', Job.last_date < current_time)
-        )
+                Job.status == 'SUSPENDED'
+)
         
     elif status_filter == "ENDED":
-        # Ended means it was manually closed, OR the deadline passed
+        # Filter for drives that are manually closed or past their deadline
         query = query.filter(
                 db.and_(Job.status == 'APPROVED', Job.last_date < current_time)
         )
@@ -635,14 +621,12 @@ def drives():
 # --- STUDENT VIEW DRIVE DETAILS ---
 @app.route("/student/drive_details/<int:job_id>")
 @login_required
+@role_required('student')
 def stud_drive_details(job_id):
-    if current_user.role != "student":
-        return redirect("/homepage")
-
     drive = Job.query.get_or_404(job_id)
     student = current_user.student_profile
 
-    # Check if the student has ALREADY applied to this job
+    # Check for existing application
     existing_application = Application.query.filter_by(job_id=drive.id, student_id=student.id).first()
 
     return render_template("student_drive_details.html", 
@@ -653,20 +637,18 @@ def stud_drive_details(job_id):
 
 @app.route("/student/apply/<int:job_id>", methods=["POST"])
 @login_required
+@role_required('student')
 def apply_drive(job_id):
-    if current_user.role != "student":
-        return redirect("/homepage")
-        
     drive = Job.query.get_or_404(job_id)
     student = current_user.student_profile
     
     current_time = datetime.now()
-    #backend validation 
+    # Backend validation: check drive status and deadline
     if drive.status != 'APPROVED' or (drive.last_date and drive.last_date < current_time):
         flash("This drive is no longer accepting applications.", "danger")
         return redirect(f"/student/drive_details/{job_id}")
         
-    #  Did they already apply?
+    # Prevent duplicate applications
     existing_application = Application.query.filter_by(job_id=drive.id, student_id=student.id).first()
     if existing_application:
         flash("You have already applied for this position.", "warning")
@@ -683,23 +665,38 @@ def apply_drive(job_id):
 @login_required
 @role_required('student')
 def accept_offer(app_id):
-        
     app = Application.query.get_or_404(app_id)
+    student = current_user.student_profile
+    # Ensure they own this application
     if app.student_id != current_user.student_profile.id:
+        flash("Unauthorized action.", "danger")
         return redirect("/student/dashboard")
         
-    app.status = 'ACCEPTED' # Update the application status
-    current_user.student_profile.is_placed = True # UPDATE THE STUDENT TO PLACED!
-    db.session.commit()
-    
+    app.status = 'ACCEPTED' 
+    student.is_placed = True # Update global student placement status
+
+    # 2. Generate Placement Record
+    # Verify placement doesn't already exist to prevent duplicates
+    existing_placement = Placement.query.filter_by(application_id=app.id).first()
+
+    if not existing_placement:
+        new_placement = Placement(
+            application_id=app.id,
+            package=app.job.salary, # Retrieve salary directly from the associated job
+            placed_on=datetime.now(timezone.utc) # Record the exact timestamp of placement
+        )
+        db.session.add(new_placement)
+
+    # 3. Save to database
     flash("Congratulations! You have accepted the offer.", "success")
+    db.session.commit()
     return redirect(f"/student/drive_details/{app.job_id}")
+    
 
 @app.route("/student/decline_offer/<int:app_id>", methods=["POST"])
 @login_required
 @role_required('student')   
 def decline_offer(app_id):
-        
     app = Application.query.get_or_404(app_id)
     if app.student_id != current_user.student_profile.id:
         return redirect("/student/dashboard")
@@ -712,10 +709,8 @@ def decline_offer(app_id):
 
 @app.route("/student/applications")
 @login_required
+@role_required('student')
 def stud_applications():
-    if current_user.role != "student":
-        return redirect("/homepage")
-
     student = current_user.student_profile
     search_query = request.args.get('search', '')
     status_filter = request.args.get('status', '')
@@ -724,26 +719,30 @@ def stud_applications():
     query = Application.query.join(Job).join(Company).filter(Application.student_id == student.id)
 
     if status_filter:
-        query = query.filter(Application.status == status_filter)
+        if status_filter == 'OFFERED':
+            # Include all offer-related states when filtering by 'OFFERED'
+            query = query.filter(Application.status.in_(['OFFERED', 'ACCEPTED', 'DECLINED']))
+        else:
+            query = query.filter(Application.status == status_filter)
 
-    # THE FIX: Smart filtering for the Drive Status Dropdown
+    # Apply drive status filters dynamically
     if drive_status_filter:
         current_time = datetime.now()
         
         if drive_status_filter == 'APPROVED':
-            # Live Drives: Approved + Not Blacklisted + (No Deadline OR Deadline hasn't passed)
+            # Filter for active drives
             query = query.filter(Job.status == 'APPROVED', Company.status != 'BLACKLISTED', db.or_(Job.last_date == None, Job.last_date >= current_time))
             
         elif drive_status_filter == 'SUSPENDED':
-            # Paused Drives: Suspended + Not Blacklisted
+            # Filter for suspended drives
             query = query.filter(Job.status == 'SUSPENDED', Company.status != 'BLACKLISTED')
             
         elif drive_status_filter == 'CLOSED':
-            # Ended Drives: Manually Closed OR (Approved but Deadline Passed)
+            # Filter for closed or expired drives
             query = query.filter(Company.status != 'BLACKLISTED', db.or_(Job.status == 'CLOSED', db.and_(Job.status == 'APPROVED', Job.last_date != None, Job.last_date < current_time)))
             
         elif drive_status_filter == 'BLACKLISTED':
-            # Canceled Drives: The company was blacklisted by Admin
+            # Filter for canceled drives (blacklisted company)
             query = query.filter(Company.status == 'BLACKLISTED')
 
     if search_query:
@@ -759,7 +758,10 @@ def stud_applications():
     total_applied = Application.query.filter_by(student_id=student.id).count()
     count_shortlisted = Application.query.filter_by(student_id=student.id, status='SHORTLISTED').count()
     count_interview = Application.query.filter_by(student_id=student.id, status='INTERVIEW').count()
-    count_offers = Application.query.filter_by(student_id=student.id, status='OFFERED').count()
+    count_offers = Application.query.filter(
+        Application.student_id == student.id, 
+        Application.status.in_(['OFFERED', 'ACCEPTED'])
+    ).count()
     count_rejected = Application.query.filter_by(student_id=student.id, status='REJECTED').count()
 
     return render_template("student_application.html",
@@ -778,28 +780,26 @@ def stud_applications():
 
 @app.route("/student/edit_profile", methods=["GET", "POST"])
 @login_required
+@role_required('student')
 def edit_profile():
-    if current_user.role != "student":
-        return redirect("/homepage")
-        
     student = current_user.student_profile
 
     if request.method == 'POST':
         try:
-            # Match models.py exactly (Phone and Semester are capitalized in your model)
+            # Form fields mapping to model attributes
             student.Phone = request.form.get('phone')
             student.cgpa = float(request.form.get('cgpa'))
             student.Semester = int(request.form.get("sem"))
             
             resume = request.files.get("resume")
 
-            #------- Resume Upload Logic -------
+            # --- Resume Upload Handling ---
             if resume and resume.filename != '':
                 if not resume.filename.lower().endswith('.pdf'):
                     flash("Error: Resumes must be uploaded as PDF files.", "danger")
                     return redirect("/student/edit_profile")
                     
-                # Add timestamp so files with the same name don't overwrite each other
+                # Prepend timestamp to prevent filename collisions
                 timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
                 filename = secure_filename(f"{timestamp}_{resume.filename}")
                 
@@ -807,10 +807,9 @@ def edit_profile():
                 upload_path = os.path.join("static/uploads/resume", filename)
                 resume.save(upload_path)
                 
-                # Update the database column
                 student.resume = upload_path
 
-            # UNCOMMENTED: Actually save the changes to the database!
+            # Commit updates to the database
             db.session.commit()
             flash("Profile updated successfully!", "success")
             return redirect("/student/dashboard")
@@ -832,16 +831,14 @@ def comp_dash():
     if not company:
         print("Company profile is missing!")
 
-    # alerting thm if the admin hasn't approved their account yet
-    # if company.status != 'APPROVED':
-    #     flash("Your account is currently pending admin approval. You can prepare drives, but they won't be visible to students yet.", "warning")
     current_time = datetime.now()
     active_drives = Job.query.filter(
     Job.company_id == company.id, 
     Job.status == 'APPROVED',
     Job.last_date >= current_time
     ).count()
-    # joining Job to Application so tht we only count applications for THIS company's jobs
+    
+    # Count applications specifically for this company's drives
     total_applicants = Application.query.join(Job).filter(Job.company_id == company.id).count()
 
     shortlisted_count = Application.query.join(Job).filter(
@@ -863,24 +860,20 @@ def comp_dash():
 
 @app.route("/company/edit_profile", methods=['GET', 'POST'])
 @login_required
+@role_required('company')
 def comp_profile():
-    if current_user.role != "company":
-        return redirect("/homepage")
-        
     company = current_user.company_profile
     
     if request.method == 'POST':
         company.company_name = request.form.get('company_name')
         company.website = request.form.get('website')
         
-        # use .get() so if the column doesn't exist yet, it just returns None without crashing
+        # Safely retrieve optional form fields
         company.industry = request.form.get('industry')
         company.location = request.form.get('location')
         company.about_company = request.form.get('description')
         company.hr_contact = request.form.get('hr_contact')
-        # company.hr_name = request.form.get('hr_name')
         
-        # Save to database
         db.session.commit()
         flash("Company profile updated successfully!", "success")
         return redirect("/company/edit_profile")
@@ -890,10 +883,9 @@ def comp_profile():
                            )
 
 @app.route("/company/create_drives", methods=["GET", "POST"])
+@login_required
+@role_required('company')
 def create_drives():
-    if current_user.role!= "company":
-        return redirect("/homepage")
-    
     if request.method == "POST":
         title = request.form.get('job_title')
         job_type = request.form.get('job_type')
@@ -927,10 +919,9 @@ def create_drives():
     return render_template("create_drive.html")
 
 @app.route("/company/drives")
+@login_required
+@role_required('company')
 def comp_drives():
-    if current_user.role!= "company":
-        return redirect("/homepage")
-
     company= current_user.company_profile
 
     search_query = request.args.get('search', '')
@@ -956,16 +947,14 @@ def comp_drives():
 @login_required
 @role_required('company')
 def comp_drive_details(job_id):
-    
-        
     drive = Job.query.get_or_404(job_id)
     
-    # SECURITY FIX: Make sure Company A can't view Company B's drive!
+    # Security Check: Ensure the drive belongs to the requesting company
     if drive.company_id != current_user.company_profile.id:
         flash("Unauthorized access.", "danger")
         return redirect("/company/drives")
         
-    # THE FIX: Render the ADMIN html, but pass the COMPANY back link!
+    # Reuse the admin drive details template with a company-specific return URL
     return render_template("company_drive_details.html", 
                            drive=drive, 
                            now=datetime.now(), 
@@ -973,10 +962,8 @@ def comp_drive_details(job_id):
 
 @app.route("/company/reopen_drive/<int:job_id>")
 @login_required
+@role_required('company')
 def reopen_drive(job_id):
-    if current_user.role != "company":
-        return redirect("/homepage")
-        
     job = Job.query.get_or_404(job_id)
     
     job.status = 'APPROVED' 
@@ -987,10 +974,8 @@ def reopen_drive(job_id):
 
 @app.route("/company/close_drive/<int:job_id>")
 @login_required
+@role_required('company')
 def close_drive(job_id):
-    if current_user.role != "company":
-        return redirect("/homepage")
-        
     job = Job.query.get_or_404(job_id)
     
     job.status = 'CLOSED'
@@ -1001,9 +986,8 @@ def close_drive(job_id):
 
 @app.route("/company/applicants")
 @login_required
+@role_required('company')
 def comp_app():
-    if current_user.role != "company":
-        return redirect("/homepage")
     company = current_user.company_profile
 
     search_query = request.args.get('search', '')
@@ -1024,7 +1008,7 @@ def comp_app():
                 Student.full_name.ilike(f"%{search_query}%"),
                 Student.branch.ilike(f"%{search_query}%"),
                 User.email.ilike(f"%{search_query}%"),
-                db.cast(Student.cgpa, db.String).ilike(f"%{search_query}%") # cast CGPA to a string, so it can be searched like txt without datatype err
+                db.cast(Student.cgpa, db.String).ilike(f"%{search_query}%") # Cast CGPA to string to enable text-based searching
             )
         )
     applicants = query.order_by(Application.date_applied.desc()).all()
@@ -1040,23 +1024,39 @@ def comp_app():
 
 @app.route("/company/student_profile/<int:student_id>")
 @login_required
+@role_required('company')
 def view_student(student_id):
-    if current_user.role != "company":
-        return redirect("/homepage")
-    
     student = Student.query.get_or_404(student_id)
+    company = current_user.company_profile
 
-    return render_template("student_details.html", student=student, active_page='applicants')
+    # 1. Fetch all applications the student submitted to this company
+    applications = Application.query.join(Job).filter(
+        Application.student_id == student.id,
+        Job.company_id == company.id
+    ).order_by(Application.date_applied.desc()).all()
+
+    # 2. Retrieve the most recent application to determine pipeline state
+    latest_app = applications[0] if applications else None
+    
+    # Extract variables required for dynamic template rendering
+    app_status = latest_app.status if latest_app else None
+    app_id = latest_app.id if latest_app else None
+
+    return render_template("student_details.html", 
+                           student=student, 
+                           applications=applications, # Used for application history table
+                           app_status=app_status,     # Determines available pipeline actions
+                           app_id=app_id,             # Application ID reference for status updates
+                           now=datetime.now(),
+                           active_page='applicants')
 
 @app.route("/company/update_application/<int:app_id>/<new_status>")
 @login_required
+@role_required('company')
 def update_application(app_id, new_status):
-    if current_user.role != "company":
-        return redirect("/homepage")
-        
     application = Application.query.get_or_404(app_id)
     
-    # Security: Ensure this application belongs to a job posted by this company!
+    # Security Check: Verify the application corresponds to a job owned by this company
     if application.job.company_id != current_user.company_profile.id:
         flash("Unauthorized", "danger")
         return redirect("/company/applicants")
@@ -1067,15 +1067,13 @@ def update_application(app_id, new_status):
         db.session.commit()
         flash(f"Candidate status updated to {new_status}", "success")
         
-    # request.referrer sends them back to the exact page they clicked the button from!
+    # Redirect the user back to their previous page location
     return redirect(request.referrer or "/company/applicants")
 
-@app.route("/company/history")
+@app.route("/company/summaries")
 @login_required
-def comp_history():
-    if current_user.role != "company":
-        return redirect("/homepage")
-        
+@role_required('company')
+def comp_summaries():
     company = current_user.company_profile
     
     # Only fetch students who got OFFERS from this company
@@ -1084,14 +1082,12 @@ def comp_history():
         Application.status == 'OFFERED'
     ).order_by(Application.date_applied.desc()).all()
 
-    return render_template("company_history.html", hires=successful_hires, active_page='history')
+    drives = Job.query.filter_by(company_id=company.id).order_by(Job.created_at.desc()).all()
+
+    return render_template("company_summary.html", hires=successful_hires, drives=drives, active_page='summary')
 
 
-# =========================================================
-# MILESTONE: REST API INTEGRATION (15 Endpoints)
-# Entities: Students, Companies, Applications
-# Methods: GET (All), GET (One), POST, PUT, DELETE
-# =========================================================
+# --- REST API INTEGRATION ---
 
 # ---------------------------------------------------------
 # 1. STUDENT APIs
@@ -1113,7 +1109,7 @@ def api_create_student():
     try:
         data = request.get_json()
         
-        # Dynamically generate fake data for ALL required models.py columns
+        # Generate default data for required model attributes
         fake_roll = data.get('roll_no', f"API{random.randint(10000, 99999)}")
         fake_email = data.get('email', f"test{random.randint(1000,9999)}@test.com")
         
@@ -1124,8 +1120,8 @@ def api_create_student():
             cgpa=data.get('cgpa', 8.0), 
             roll_no=fake_roll,
             Semester=data.get('Semester', 1),
-            Phone=data.get('Phone', 1234567890),        # <-- FIXED: Added missing Phone constraint
-            resume=data.get('resume', 'api_test.pdf'),  # <-- FIXED: Added missing Resume constraint
+            Phone=data.get('Phone', 1234567890),        # Provide default value for Phone constraint
+            resume=data.get('resume', 'api_test.pdf'),  # Provide default value for Resume constraint
             user=new_user
         )
         db.session.add(new_student)
@@ -1180,7 +1176,7 @@ def api_create_company():
     try:
         data = request.get_json()
         fake_email = data.get('email', f"comp{random.randint(10000, 99999)}@test.com")
-        fake_name = data.get('name', f"API Corp {random.randint(10000, 99999)}") # <-- FIXED: Prevents Unique Constraint crashes
+        fake_name = data.get('name', f"API Corp {random.randint(10000, 99999)}") # Append random integer to prevent Unique Constraint violations
         
         new_user = User(email=fake_email, password="apipassword", role="company")
         new_company = Company(company_name=fake_name, industry=data.get('industry', 'Tech'), user=new_user)

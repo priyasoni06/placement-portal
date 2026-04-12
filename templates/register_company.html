@@ -3,128 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Registration | Future Connect</title>
+    <title>Company Registration | Placement Hub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
-        body {
-            background-color: #f8f9fa;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 40px 0;
-        }
-
-        .auth-card {
-            width: 100%;
-            max-width: 550px;
-            background: white;
-            padding: 40px;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-            border: 1px solid rgba(0,0,0,0.05);
+        body { 
+            /* Unified gradient */
+            background: linear-gradient(135deg, #0b132b 0%, #161528 50%, #100f1a 100%);
+            font-family: system-ui, -apple-system, sans-serif; 
+            overflow-x: hidden; 
+            color: white;
+            position: relative;
         }
         
-        .form-control, .form-select {
-            background-color: #f8f9fa;
-            border: 1px solid #dee2e6;
+        /* Background glows */
+        body::before {
+            content: '';
+            position: absolute;
+            top: -15%; left: -10%;
+            width: 60vw; height: 60vw;
+            background: #2563eb;
+            border-radius: 50%;
+            filter: blur(180px);
+            opacity: 0.15;
+            z-index: -1;
+            position: fixed;
         }
-        .form-control:focus, .form-select:focus {
-            box-shadow: none;
-            border-color: #212529; /* Darker focus for company theme */
-            background-color: white;
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: -15%; right: -10%;
+            width: 60vw; height: 60vw;
+            background: #7c3aed;
+            border-radius: 50%;
+            filter: blur(180px);
+            opacity: 0.15;
+            z-index: -1;
+            position: fixed;
+        }
+
+        .auth-form-wrapper { width: 100%; max-width: 580px; z-index: 10;}
+        
+        /* High-Shine Glass Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(24px); 
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.15); 
+            border-left: 1px solid rgba(255, 255, 255, 0.15); 
+            border-radius: 24px; 
+            padding: 40px; 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.02);
+        }
+
+        /* Glass Input Fields */
+        .glass-input {
+            background-color: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff; 
+            padding: 0.8rem 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .glass-input:focus {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-color: #8b5cf6; 
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+            color: #10101c;
+            outline: none;
+        }
+        
+        .glass-input::placeholder { color: rgba(255,255,255,0.4); transition: color 0.3s ease; }
+        .glass-input:focus::placeholder { color: rgba(16, 16, 28, 0.5); }
+
+        .btn-glow {
+            background: #6366f1; color: white; border: none; transition: all 0.3s;
+        }
+        .btn-glow:hover {
+            background: #4f46e5; box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); color: white; transform: translateY(-2px);
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        
-        <div class="row justify-content-center mb-3">
-            <div class="col-12" style="max-width: 550px;">
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show rounded-3 shadow-sm border-0">
-                                <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
-            </div>
-        </div>
-
-        <div class="row justify-content-center">
-            <div class="auth-card">
-                
-                <div class="text-center mb-4">
-                    <div class="bg-dark text-white rounded d-flex align-items-center justify-content-center mx-auto shadow-sm mb-3" style="width: 48px; height: 48px; font-size: 1.2rem;">
-                        <i class="bi bi-building"></i>
+    <div class="container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            
+            <div class="col-lg-4 d-none d-lg-flex align-items-center justify-content-center p-5 text-center position-fixed h-100">
+                <div style="z-index: 1;">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style="width: 72px; height: 72px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); color: #818cf8; box-shadow: 0 0 30px rgba(99, 102, 241, 0.2);">
+                        <i class="bi bi-buildings fs-1"></i>
                     </div>
-                    <h3 class="fw-bold text-dark">Partner With Us</h3>
-                    <p class="text-muted small">Register your company to hire top talent</p>
+                    <h2 class="fw-bolder mb-3" style="text-shadow: 0 4px 20px rgba(0,0,0,0.3);">Partner With Us</h2>
+                    <p class="opacity-75 small px-3">Register your company to hire from the top 1% of campus talent.</p>
                 </div>
+            </div>
 
-                <form action="/register_company" method="POST">
+            <div class="col-lg-8 offset-lg-4 d-flex align-items-center justify-content-center p-4 p-md-5">
+                <div class="auth-form-wrapper glass-card py-4">
                     
-                    <div class="mb-3">
-                        <label for="name" class="form-label small fw-bold text-muted">Company Name</label>
-                        <input type="text" class="form-control py-2 rounded-3" id="name" name="company_name" required placeholder="e.g. Google, Microsoft">
-                    </div>
+                    <a href="/login" class="text-decoration-none text-light opacity-50 small mb-4 d-inline-block hover-opacity-100"><i class="bi bi-arrow-left me-1"></i> Back to Login</a>
                     
-                    <div class="mb-3">
-                        <label for="email" class="form-label small fw-bold text-muted">Work Email</label>
-                        <input type="email" class="form-control py-2 rounded-3" id="email" name="email" required placeholder="hr@company.com">
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="password" class="form-label small fw-bold text-muted">Create Password</label>
-                        <input type="password" class="form-control py-2 rounded-3" id="password" name="pwd" required minlength="6" placeholder="Secure password">
-                    </div>
-                    
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label for="url" class="form-label small fw-bold text-muted">Website URL</label>
-                            <input type="text" class="form-control py-2 rounded-3" id="url" name="url" placeholder="https://company.com">
-                            <!-- change it to the url -->
+                    <h3 class="fw-bold mb-4">Create your company account</h3>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category if category != 'error' else 'danger' }} rounded-3 small py-2 mb-4" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color:white;">
+                                    <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form action="/register_company" method="POST">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label small fw-medium text-light opacity-75 mb-1">Company Name</label>
+                                <input type="text" class="form-control glass-input rounded-3" id="name" name="company_name" required placeholder="e.g. Microsoft, Stripe">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label small fw-medium text-light opacity-75 mb-1">Work Email</label>
+                                <input type="email" class="form-control glass-input rounded-3" id="email" name="email" required placeholder="hr@company.com">
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label for="contact" class="form-label small fw-bold text-muted">HR Contact Number</label>
-                            <input type="tel" pattern="[0-9]{10}" class="form-control py-2 rounded-3" id="contact" name="contact" required placeholder="10-digit number">
+                        
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="password" class="form-label small fw-medium text-light opacity-75 mb-1">Create Password</label>
+                                <input type="password" class="form-control glass-input rounded-3" id="password" name="pwd" required minlength="6" placeholder="Secure password">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="url" class="form-label small fw-medium text-light opacity-75 mb-1">Website URL</label>
+                                <input type="text" class="form-control glass-input rounded-3" id="url" name="url" placeholder="https://company.com">
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label for="hr_name" class="form-label small fw-bold text-muted">HR Representative Name</label>
-                            <input type="text" class="form-control py-2 rounded-3" id="hr_name" name="hr_name" required placeholder="e.g. Jane Doe">
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="contact" class="form-label small fw-medium text-light opacity-75 mb-1">HR Contact Number</label>
+                                <input type="tel" pattern="[0-9]{10}" class="form-control glass-input rounded-3" id="contact" name="contact" required placeholder="10-digit number">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="hr_name" class="form-label small fw-medium text-light opacity-75 mb-1">HR Representative Name</label>
+                                <input type="text" class="form-control glass-input rounded-3" id="hr_name" name="hr_name" required placeholder="e.g. Jane Doe">
+                            </div>
                         </div>
                     
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label for="industry" class="form-label small fw-bold text-muted">Industry</label>
-                                <input type="text" class="form-control py-2 rounded-3" id="industry" name="industry" required placeholder="e.g. Software, Finance">
+                                <label for="industry" class="form-label small fw-medium text-light opacity-75 mb-1">Industry</label>
+                                <input type="text" class="form-control glass-input rounded-3" id="industry" name="industry" required placeholder="e.g. FinTech, AI">
                             </div>
                             <div class="col-md-6">
-                                <label for="location" class="form-label small fw-bold text-muted">Headquarters Location</label>
-                                <input type="text" class="form-control py-2 rounded-3" id="location" name="location" required placeholder="e.g. Gurugram, India">
+                                <label for="location" class="form-label small fw-medium text-light opacity-75 mb-1">Headquarters Location</label>
+                                <input type="text" class="form-control glass-input rounded-3" id="location" name="location" required placeholder="e.g. Bengaluru, India">
                             </div>
                         </div>
-                    </div>
 
-                    <div class="mb-4">
-                        <label for="text" class="form-label small fw-bold text-muted">Company Overview</label>
-                        <textarea class="form-control py-2 rounded-3" id="text" name="info" rows="3" required placeholder="Brief description of your company and what you build..."></textarea>
-                    </div>
+                        <div class="mb-4">
+                            <label for="text" class="form-label small fw-medium text-light opacity-75 mb-1">Company Overview</label>
+                            <textarea class="form-control glass-input rounded-3" id="text" name="info" rows="3" required placeholder="Brief description of your company and what you build..."></textarea>
+                        </div>
 
-                    <button type="submit" class="btn btn-dark w-100 rounded-pill py-2 fw-bold shadow-sm mb-3">Submit Registration</button>
-                    
-                    <div class="text-center small">
-                        <span class="text-muted">Already partnered?</span> <a href="/login" class="text-decoration-none fw-bold text-dark">Sign In</a>
-                    </div>
-                </form>        
+                        <button type="submit" class="btn btn-glow w-100 rounded-pill py-3 fw-bold shadow-sm mb-3">Submit Registration</button>
+                        
+                        <div class="text-center small border-top border-secondary border-opacity-25 pt-3">
+                            <span class="text-light opacity-50">Already partnered?</span> <a href="/login" class="text-decoration-none fw-bold text-info">Sign In</a>
+                        </div>
+                    </form>        
 
+                </div>
             </div>
+            
         </div>
     </div>
 

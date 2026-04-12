@@ -8,6 +8,17 @@
                 <p class="text-muted small mb-0"> View and manage company records</p>
             </div>
         </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
         
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-2 p-md-2">
@@ -17,7 +28,7 @@
                         <option value="APPROVED" {% if current_status == 'APPROVED' %}selected{% endif %}>Active</option>
                         <option value="PENDING" {% if current_status == 'PENDING' %}selected{% endif %}>Pending</option>
                         <option value="REJECTED" {% if current_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
-                        <option value="BLOCKED" {% if current_status == 'BLOCKED' %}selected{% endif %}>Blocked</option>
+                        <option value="BLACKLISTED" {% if current_status == 'BLACKLISTED' %}selected{% endif %}>Blacklisted</option>
                     </select>
                     
                     <input type="text" name="search" class="form-control border-0 bg-light flex-grow-1" value="{{ current_search }}"  placeholder="Search by company or role...">
